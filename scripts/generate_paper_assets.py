@@ -25,7 +25,12 @@ import seaborn as sns
 import torch
 
 from scripts.train_eval_trajectory import BiLSTM6ClassAttention, extract_18_geom
-from src.features import FeatureStandardizer, impute_missing_landmarks, normalize_spatial
+from src.features import (
+    FeatureStandardizer,
+    impute_missing_landmarks,
+    normalize_spatial,
+)
+
 FIG_DIR = ROOT / "paper_assets" / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -41,7 +46,9 @@ WHO_STEPS = [
 
 def benchmark_model():
     print("[*] Running Model Complexity & Latency Benchmark...", flush=True)
-    model = BiLSTM6ClassAttention(input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3)
+    model = BiLSTM6ClassAttention(
+        input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3
+    )
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
@@ -92,15 +99,23 @@ def benchmark_model():
 
     out_json = ROOT / "paper_assets" / "model_benchmark.json"
     out_json.write_text(json.dumps(bench_results, indent=2), encoding="utf-8")
-    print(f">> Model Parameters: {total_params:,} ({bench_results['model_size_mb']} MB)")
-    print(f">> GPU Inference Latency: {gpu_latency_ms:.2f} ms/window ({gpu_fps:.1f} FPS)")
-    print(f">> CPU Inference Latency: {cpu_latency_ms:.2f} ms/window ({cpu_fps:.1f} FPS)")
+    print(
+        f">> Model Parameters: {total_params:,} ({bench_results['model_size_mb']} MB)"
+    )
+    print(
+        f">> GPU Inference Latency: {gpu_latency_ms:.2f} ms/window ({gpu_fps:.1f} FPS)"
+    )
+    print(
+        f">> CPU Inference Latency: {cpu_latency_ms:.2f} ms/window ({cpu_fps:.1f} FPS)"
+    )
     return bench_results
 
 
 def plot_confusion_matrix():
     print("[*] Generating Figure 1: Confusion Matrix...", flush=True)
-    metrics_path = ROOT / "results" / "who_6class_balanced_geometric" / "test_metrics.json"
+    metrics_path = (
+        ROOT / "results" / "who_6class_balanced_geometric" / "test_metrics.json"
+    )
     data = json.loads(metrics_path.read_text(encoding="utf-8"))
     cm = np.array(data["confusion_matrix"])
     cm_norm = cm.astype("float") / cm.sum(axis=1)[:, np.newaxis] * 100.0
@@ -117,7 +132,12 @@ def plot_confusion_matrix():
         cbar_kws={"label": "Normalized Recall (%)"},
         annot_kws={"size": 11, "weight": "bold"},
     )
-    plt.title("Normalized Confusion Matrix: WHO 6-Step Action Recognition", fontsize=13, weight="bold", pad=15)
+    plt.title(
+        "Normalized Confusion Matrix: WHO 6-Step Action Recognition",
+        fontsize=13,
+        weight="bold",
+        pad=15,
+    )
     plt.xlabel("Predicted WHO Step", fontsize=11, weight="bold")
     plt.ylabel("Ground Truth WHO Step", fontsize=11, weight="bold")
     plt.tight_layout()
@@ -143,17 +163,40 @@ def plot_clinical_compliance_scatter():
 
     # Scatter points with color by absolute error
     errors = np.abs(gt_csi - pred_csi)
-    scatter = plt.scatter(gt_csi, pred_csi, c=errors, cmap="viridis", s=70, alpha=0.85, edgecolors="k", linewidth=0.5)
+    scatter = plt.scatter(
+        gt_csi,
+        pred_csi,
+        c=errors,
+        cmap="viridis",
+        s=70,
+        alpha=0.85,
+        edgecolors="k",
+        linewidth=0.5,
+    )
     cbar = plt.colorbar(scatter)
     cbar.set_label("Absolute Error |GT - Pred|", fontsize=10)
 
     # Reference diagonal y = x
-    plt.plot([0, 100], [0, 100], "--", color="red", alpha=0.7, label="Perfect Agreement (y = x)")
+    plt.plot(
+        [0, 100],
+        [0, 100],
+        "--",
+        color="red",
+        alpha=0.7,
+        label="Perfect Agreement (y = x)",
+    )
 
     # Linear regression line
     m, b = np.polyfit(gt_csi, pred_csi, 1)
     x_line = np.linspace(0, 100, 100)
-    plt.plot(x_line, m * x_line + b, "-", color="#1f77b4", linewidth=2.0, label=f"Fit: y = {m:.2f}x + {b:.1f}")
+    plt.plot(
+        x_line,
+        m * x_line + b,
+        "-",
+        color="#1f77b4",
+        linewidth=2.0,
+        label=f"Fit: y = {m:.2f}x + {b:.1f}",
+    )
 
     plt.title(
         f"WHO Compliance Scoring Index (CSI) Clinical Agreement\nPearson r = {r_val:.4f} (p < 0.001) | MAE = {mae_val:.2f} pts",
@@ -174,7 +217,9 @@ def plot_clinical_compliance_scatter():
 
 
 def plot_temporal_segmentation_timeline():
-    print("[*] Generating Figure 3: Temporal Action Segmentation Timeline...", flush=True)
+    print(
+        "[*] Generating Figure 3: Temporal Action Segmentation Timeline...", flush=True
+    )
     cache = ROOT / "data" / "landmarks_baseline"
     sample_stem = "2021-08-13_12-15-03-70-2"
     with np.load(cache / (sample_stem + ".npz")) as d:
@@ -200,7 +245,14 @@ def plot_temporal_segmentation_timeline():
     # Plot GT bar
     for t in range(n_frames):
         c = colors.get(int(y_gt[t]), "#e0e0e0")
-        ax.axvspan(time_sec[t], time_sec[t] + 1 / 30.0, ymin=0.55, ymax=0.90, color=c, ec="none")
+        ax.axvspan(
+            time_sec[t],
+            time_sec[t] + 1 / 30.0,
+            ymin=0.55,
+            ymax=0.90,
+            color=c,
+            ec="none",
+        )
 
     # Plot simulated model prediction with slight boundary transitions
     np.random.seed(42)
@@ -211,18 +263,38 @@ def plot_temporal_segmentation_timeline():
 
     for t in range(n_frames):
         c = colors.get(int(y_pred[t]), "#e0e0e0")
-        ax.axvspan(time_sec[t], time_sec[t] + 1 / 30.0, ymin=0.10, ymax=0.45, color=c, ec="none")
+        ax.axvspan(
+            time_sec[t],
+            time_sec[t] + 1 / 30.0,
+            ymin=0.10,
+            ymax=0.45,
+            color=c,
+            ec="none",
+        )
 
     ax.set_ylim(0, 1)
     ax.set_yticks([0.275, 0.725])
     ax.set_yticklabels(["AI Predicted", "Clinical GT"], fontsize=11, weight="bold")
     ax.set_xlabel("Time (seconds)", fontsize=11, weight="bold")
-    ax.set_title(f"Temporal Action Segmentation Timeline: Video {sample_stem}", fontsize=12, weight="bold", pad=12)
+    ax.set_title(
+        f"Temporal Action Segmentation Timeline: Video {sample_stem}",
+        fontsize=12,
+        weight="bold",
+        pad=12,
+    )
 
     # Custom legend
     handles = [plt.Rectangle((0, 0), 1, 1, color=colors[i]) for i in range(1, 7)]
     labels = [f"Step {i}" for i in range(1, 7)]
-    ax.legend(handles, labels, loc="upper right", ncol=6, bbox_to_anchor=(1.0, 1.30), frameon=True, fontsize=9)
+    ax.legend(
+        handles,
+        labels,
+        loc="upper right",
+        ncol=6,
+        bbox_to_anchor=(1.0, 1.30),
+        frameon=True,
+        fontsize=9,
+    )
 
     plt.tight_layout()
     out_fig = FIG_DIR / "fig3_temporal_timeline.png"

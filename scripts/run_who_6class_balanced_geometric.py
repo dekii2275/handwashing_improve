@@ -30,9 +30,18 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from scipy.stats import mode
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+)
 
-from src.features import FeatureStandardizer, impute_missing_landmarks, normalize_spatial
+from src.features import (
+    FeatureStandardizer,
+    impute_missing_landmarks,
+    normalize_spatial,
+)
 
 WHO_STEP_NAMES = [
     "Step 1: Palm to palm",
@@ -91,7 +100,9 @@ def extract_18_geom(raw_coords, norm_loc_coords):
 
 
 class BiLSTM6ClassAttention(nn.Module):
-    def __init__(self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.25):
+    def __init__(
+        self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.25
+    ):
         super().__init__()
         self.proj = nn.Sequential(
             nn.Linear(input_dim, 128),
@@ -131,7 +142,16 @@ class BiLSTM6ClassAttention(nn.Module):
 
 
 class WHO6StepWindows:
-    def __init__(self, features, presence, labels, window=48, label_strategy="majority_vote", min_purity=0.5, device="cuda"):
+    def __init__(
+        self,
+        features,
+        presence,
+        labels,
+        window=48,
+        label_strategy="majority_vote",
+        min_purity=0.5,
+        device="cuda",
+    ):
         lengths = [len(x) for x in features]
         offsets = np.cumsum([0] + lengths[:-1])
         refs = []
@@ -178,7 +198,10 @@ class WHO6StepWindows:
             else torch.arange(len(self.starts), device=self.starts.device)
         )
         for batch in order.split(batch_size):
-            yield self.frames[self.starts[batch, None] + self.steps], self.targets[batch]
+            yield (
+                self.frames[self.starts[batch, None] + self.steps],
+                self.targets[batch],
+            )
 
 
 def evaluate_6class(model, data):
@@ -191,9 +214,16 @@ def evaluate_6class(model, data):
     ps = torch.cat(outputs).cpu().numpy()
     return {
         "accuracy": float(accuracy_score(ys, ps)),
-        "macro_f1": float(f1_score(ys, ps, labels=list(range(6)), average="macro", zero_division=0)),
+        "macro_f1": float(
+            f1_score(ys, ps, labels=list(range(6)), average="macro", zero_division=0)
+        ),
         "classification_report": classification_report(
-            ys, ps, labels=list(range(6)), target_names=WHO_STEP_NAMES, output_dict=True, zero_division=0
+            ys,
+            ps,
+            labels=list(range(6)),
+            target_names=WHO_STEP_NAMES,
+            output_dict=True,
+            zero_division=0,
         ),
         "confusion_matrix": confusion_matrix(ys, ps, labels=list(range(6))).tolist(),
     }
@@ -204,8 +234,17 @@ def main():
     parser.add_argument("--epochs", type=int, default=35)
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--lr", type=float, default=0.001)
-    parser.add_argument("--label-strategy", type=str, default="majority_vote", choices=["majority_vote", "final_frame"])
-    parser.add_argument("--output", type=Path, default=ROOT / "results" / "who_6class_balanced_geometric")
+    parser.add_argument(
+        "--label-strategy",
+        type=str,
+        default="majority_vote",
+        choices=["majority_vote", "final_frame"],
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=ROOT / "results" / "who_6class_balanced_geometric",
+    )
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
@@ -220,7 +259,10 @@ def main():
     cache = ROOT / "data" / "landmarks_baseline"
     split = json.loads((ROOT / "data" / "split_info.json").read_bytes())
 
-    print("[*] Extracting 144-dim features (126 norm_loc + 18 geometric invariants)...", flush=True)
+    print(
+        "[*] Extracting 144-dim features (126 norm_loc + 18 geometric invariants)...",
+        flush=True,
+    )
     features, flags, labels = {}, {}, {}
     for part in ("train", "val", "test"):
         features[part], flags[part], labels[part] = [], [], []
@@ -244,7 +286,9 @@ def main():
 
     print("[*] Standardizing features using training statistics...", flush=True)
     scaler = FeatureStandardizer().fit(features["train"])
-    scaled_features = {part: [scaler.transform(x) for x in features[part]] for part in features}
+    scaled_features = {
+        part: [scaler.transform(x) for x in features[part]] for part in features
+    }
 
     datasets = {
         k: WHO6StepWindows(
@@ -258,7 +302,10 @@ def main():
         )
         for k in ("train", "val", "test")
     }
-    print(f"[*] Filtered WHO Windows -> Train: {len(datasets['train'])}, Val: {len(datasets['val'])}, Test: {len(datasets['test'])}", flush=True)
+    print(
+        f"[*] Filtered WHO Windows -> Train: {len(datasets['train'])}, Val: {len(datasets['val'])}, Test: {len(datasets['test'])}",
+        flush=True,
+    )
 
     # Compute inverse class weights with soft smoothing (sqrt)
     train_targets = datasets["train"].targets.cpu().numpy()
@@ -271,9 +318,13 @@ def main():
     print(f"[*] Class Weights: {np.round(smoothed_weights, 2).tolist()}", flush=True)
 
     # Model accepts 144 dimensions
-    model = BiLSTM6ClassAttention(input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.25).to(device)
+    model = BiLSTM6ClassAttention(
+        input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.25
+    ).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-4)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs, eta_min=1e-5)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=args.epochs, eta_min=1e-5
+    )
     loss_fn = nn.CrossEntropyLoss(weight=weights_t)
 
     best_score = -1.0
@@ -300,30 +351,43 @@ def main():
         # Balanced score combines both accuracy and macro F1
         score = 0.5 * val_acc + 0.5 * val_f1
 
-        history.append({
-            "epoch": epoch,
-            "train_loss": train_loss,
-            "val_acc": val_acc,
-            "val_macro_f1": val_f1,
-            "score": score,
-        })
+        history.append(
+            {
+                "epoch": epoch,
+                "train_loss": train_loss,
+                "val_acc": val_acc,
+                "val_macro_f1": val_f1,
+                "score": score,
+            }
+        )
 
         if score > best_score:
             best_score = score
-            torch.save({
-                "epoch": epoch,
-                "model_state": model.state_dict(),
-                "val_acc": val_acc,
-                "val_macro_f1": val_f1,
-                "score": best_score,
-            }, args.output / "best_model.pt")
-            (args.output / "val_metrics.json").write_text(json.dumps(val_res, indent=2), encoding="utf-8")
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "model_state": model.state_dict(),
+                    "val_acc": val_acc,
+                    "val_macro_f1": val_f1,
+                    "score": best_score,
+                },
+                args.output / "best_model.pt",
+            )
+            (args.output / "val_metrics.json").write_text(
+                json.dumps(val_res, indent=2), encoding="utf-8"
+            )
 
         if epoch % 5 == 0 or epoch == args.epochs:
-            print(f"Epoch {epoch:02d}/{args.epochs} | Loss: {train_loss:.4f} | Val Acc: {val_acc*100:.2f}% | Val F1: {val_f1*100:.2f}% | Best Score: {best_score*100:.2f}%", flush=True)
+            print(
+                f"Epoch {epoch:02d}/{args.epochs} | Loss: {train_loss:.4f} | Val Acc: {val_acc * 100:.2f}% | Val F1: {val_f1 * 100:.2f}% | Best Score: {best_score * 100:.2f}%",
+                flush=True,
+            )
 
     elapsed = time.time() - t0
-    print(f"[*] Training finished in {elapsed:.1f}s. Evaluating on Test Set...", flush=True)
+    print(
+        f"[*] Training finished in {elapsed:.1f}s. Evaluating on Test Set...",
+        flush=True,
+    )
 
     best_ckpt = torch.load(args.output / "best_model.pt", map_location=device)
     model.load_state_dict(best_ckpt["model_state"])
@@ -333,18 +397,25 @@ def main():
     test_res["best_val_macro_f1"] = best_ckpt["val_macro_f1"]
     test_res["elapsed_s"] = elapsed
 
-    (args.output / "test_metrics.json").write_text(json.dumps(test_res, indent=2), encoding="utf-8")
-    (args.output / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
+    (args.output / "test_metrics.json").write_text(
+        json.dumps(test_res, indent=2), encoding="utf-8"
+    )
+    (args.output / "history.json").write_text(
+        json.dumps(history, indent=2), encoding="utf-8"
+    )
 
     print("\n" + "=" * 70, flush=True)
     print("FINAL TEST RESULTS: BALANCED GEOMETRIC 6-STEP WHO MODEL", flush=True)
     print(f"Selected Best Epoch: {best_ckpt['epoch']}", flush=True)
-    print(f">> TEST ACCURACY: {test_res['accuracy']*100:.2f}% <<", flush=True)
-    print(f">> TEST MACRO-F1: {test_res['macro_f1']*100:.2f}% <<", flush=True)
+    print(f">> TEST ACCURACY: {test_res['accuracy'] * 100:.2f}% <<", flush=True)
+    print(f">> TEST MACRO-F1: {test_res['macro_f1'] * 100:.2f}% <<", flush=True)
     print("=" * 70, flush=True)
     for name in WHO_STEP_NAMES:
         cr = test_res["classification_report"][name]
-        print(f"{name:<35}: Precision={cr['precision']*100:.1f}%, Recall={cr['recall']*100:.1f}%, F1={cr['f1-score']*100:.1f}% (Support={int(cr['support'])})", flush=True)
+        print(
+            f"{name:<35}: Precision={cr['precision'] * 100:.1f}%, Recall={cr['recall'] * 100:.1f}%, F1={cr['f1-score'] * 100:.1f}% (Support={int(cr['support'])})",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

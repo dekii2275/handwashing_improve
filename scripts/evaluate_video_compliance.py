@@ -22,13 +22,20 @@ from sklearn.metrics import mean_absolute_error, r2_score
 
 from scripts.train_eval_trajectory import BiLSTM6ClassAttention, extract_18_geom
 from src.compliance_engine import ComplianceEngine
-from src.features import FeatureStandardizer, impute_missing_landmarks, normalize_spatial
+from src.features import (
+    FeatureStandardizer,
+    impute_missing_landmarks,
+    normalize_spatial,
+)
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[*] Starting Dense-Ensemble Video Compliance Evaluation on {device}...", flush=True)
+    print(
+        f"[*] Starting Dense-Ensemble Video Compliance Evaluation on {device}...",
+        flush=True,
+    )
 
     cache = ROOT / "data" / "landmarks_baseline"
     split = json.loads((ROOT / "data" / "split_info.json").read_bytes())
@@ -46,10 +53,15 @@ def main():
             train_features.append(feat)
 
     scaler = FeatureStandardizer().fit(train_features)
-    print(f"[*] Fitted FeatureStandardizer on {len(train_features)} train videos.", flush=True)
+    print(
+        f"[*] Fitted FeatureStandardizer on {len(train_features)} train videos.",
+        flush=True,
+    )
 
     # 2. Load trained geometric model
-    model = BiLSTM6ClassAttention(input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3).to(device)
+    model = BiLSTM6ClassAttention(
+        input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3
+    ).to(device)
     ckpt_path = ROOT / "results" / "who_6class_geometric_144d" / "best_model.pt"
     model.load_state_dict(torch.load(ckpt_path, map_location=device))
     model.eval()
@@ -67,7 +79,10 @@ def main():
 
     video_results = []
 
-    print(f"[*] Running dense inference on {len(split['test'])} Test videos...", flush=True)
+    print(
+        f"[*] Running dense inference on {len(split['test'])} Test videos...",
+        flush=True,
+    )
     with torch.no_grad():
         for r in split["test"]:
             stem = r["video_stem"]
@@ -95,7 +110,9 @@ def main():
             if len(starts) > 0:
                 # Batch window inference
                 batch_windows = [feat_scaled[s : s + window] for s in starts]
-                batch_t = torch.tensor(np.array(batch_windows), dtype=torch.float32, device=device)
+                batch_t = torch.tensor(
+                    np.array(batch_windows), dtype=torch.float32, device=device
+                )
                 logits = model(batch_t)
                 probs = F.softmax(logits, dim=-1).cpu().numpy()  # (B, 6)
 
@@ -121,18 +138,20 @@ def main():
             gt_dur_list.append(gt_eval["duration_score"])
             pred_dur_list.append(pred_eval["duration_score"])
 
-            video_results.append({
-                "video": stem,
-                "gt_csi": gt_csi,
-                "pred_csi": pred_csi,
-                "csi_error": round(abs(pred_csi - gt_csi), 2),
-                "gt_completeness": gt_eval["completeness_score"],
-                "pred_completeness": pred_eval["completeness_score"],
-                "gt_durations": gt_eval["durations_per_step"],
-                "pred_durations": pred_eval["durations_per_step"],
-                "missed_steps_gt": gt_eval["missed_steps"],
-                "missed_steps_pred": pred_eval["missed_steps"],
-            })
+            video_results.append(
+                {
+                    "video": stem,
+                    "gt_csi": gt_csi,
+                    "pred_csi": pred_csi,
+                    "csi_error": round(abs(pred_csi - gt_csi), 2),
+                    "gt_completeness": gt_eval["completeness_score"],
+                    "pred_completeness": pred_eval["completeness_score"],
+                    "gt_durations": gt_eval["durations_per_step"],
+                    "pred_durations": pred_eval["durations_per_step"],
+                    "missed_steps_gt": gt_eval["missed_steps"],
+                    "missed_steps_pred": pred_eval["missed_steps"],
+                }
+            )
 
     # Summary statistics
     mae_csi = mean_absolute_error(gt_csi_list, pred_csi_list)
@@ -165,17 +184,32 @@ def main():
     }
 
     out_file = ROOT / "results" / "who_compliance_csi_evaluation.json"
-    out_file.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    out_file.write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     print("\n" + "=" * 70, flush=True)
-    print("WHO COMPLIANCE SCORING INDEX (CSI) - DENSE ENSEMBLE CLINICAL AUDIT", flush=True)
+    print(
+        "WHO COMPLIANCE SCORING INDEX (CSI) - DENSE ENSEMBLE CLINICAL AUDIT", flush=True
+    )
     print("=" * 70, flush=True)
     print(f"Number of Test Videos Evaluated: {len(split['test'])}", flush=True)
-    print(f">> CSI Pearson Correlation (r): {r_csi:.4f} (p = {p_val:.2e}) <<", flush=True)
-    print(f">> CSI Mean Absolute Error (MAE): {mae_csi:.2f} points (scale 0-100) <<", flush=True)
+    print(
+        f">> CSI Pearson Correlation (r): {r_csi:.4f} (p = {p_val:.2e}) <<", flush=True
+    )
+    print(
+        f">> CSI Mean Absolute Error (MAE): {mae_csi:.2f} points (scale 0-100) <<",
+        flush=True,
+    )
     print(f">> CSI R² Score: {r2_csi:.4f} <<", flush=True)
-    print(f">> Completeness Pearson Correlation (r): {r_comp:.4f} (MAE: {mae_comp:.2f}%) <<", flush=True)
-    print(f">> Duration Pearson Correlation (r): {r_dur:.4f} (MAE: {mae_dur:.2f}%) <<", flush=True)
+    print(
+        f">> Completeness Pearson Correlation (r): {r_comp:.4f} (MAE: {mae_comp:.2f}%) <<",
+        flush=True,
+    )
+    print(
+        f">> Duration Pearson Correlation (r): {r_dur:.4f} (MAE: {mae_dur:.2f}%) <<",
+        flush=True,
+    )
     print("=" * 70, flush=True)
     print(f"Results saved to: {out_file}", flush=True)
 

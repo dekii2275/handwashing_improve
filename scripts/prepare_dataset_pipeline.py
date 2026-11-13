@@ -71,7 +71,9 @@ def run_preparation(
 
     local = pd.DataFrame(records)
     manifest = stat.merge(local, on="filename", how="inner")
-    manifest.to_csv(out_path / "dataset_manifest.csv", index=False, encoding="utf-8-sig")
+    manifest.to_csv(
+        out_path / "dataset_manifest.csv", index=False, encoding="utf-8-sig"
+    )
 
     # 3. Create participant-level split manifests
     config = {
@@ -149,8 +151,12 @@ def run_preparation(
         }
         for i in range(21):
             for axis_idx, axis in enumerate(["x", "y", "z"]):
-                raw_dict[f"left_p{i}_{axis}"] = coords[:, 0, i, axis_idx].astype(np.float32)
-                raw_dict[f"right_p{i}_{axis}"] = coords[:, 1, i, axis_idx].astype(np.float32)
+                raw_dict[f"left_p{i}_{axis}"] = coords[:, 0, i, axis_idx].astype(
+                    np.float32
+                )
+                raw_dict[f"right_p{i}_{axis}"] = coords[:, 1, i, axis_idx].astype(
+                    np.float32
+                )
 
         raw_df = pd.DataFrame(raw_dict)
 
@@ -170,13 +176,19 @@ def run_preparation(
 
         feature_table = pa.Table.from_pandas(processed, preserve_index=False)
         if feature_writer is None:
-            feature_writer = pq.ParquetWriter(feature_file, feature_table.schema, compression="zstd")
+            feature_writer = pq.ParquetWriter(
+                feature_file, feature_table.schema, compression="zstd"
+            )
         feature_writer.write_table(feature_table)
 
         if not windows.empty:
-            window_table = pa.Table.from_pandas(windows[WINDOW_COLUMNS], preserve_index=False)
+            window_table = pa.Table.from_pandas(
+                windows[WINDOW_COLUMNS], preserve_index=False
+            )
             if window_writer is None:
-                window_writer = pq.ParquetWriter(window_file, window_table.schema, compression="zstd")
+                window_writer = pq.ParquetWriter(
+                    window_file, window_table.schema, compression="zstd"
+                )
             window_writer.write_table(window_table)
 
         row_offset += len(processed)
@@ -188,7 +200,9 @@ def run_preparation(
         window_writer.close()
 
     elapsed = time.time() - t0
-    print(f"Processed {video_count} videos ({row_offset} rows) in {elapsed:.2f} seconds.")
+    print(
+        f"Processed {video_count} videos ({row_offset} rows) in {elapsed:.2f} seconds."
+    )
 
     # 5. Run validation report
     val_report = validate_artifacts(config)

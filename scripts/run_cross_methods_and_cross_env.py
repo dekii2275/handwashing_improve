@@ -33,7 +33,11 @@ import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, f1_score
 
 from scripts.train_eval_trajectory import extract_18_geom
-from src.features import FeatureStandardizer, impute_missing_landmarks, normalize_spatial
+from src.features import (
+    FeatureStandardizer,
+    impute_missing_landmarks,
+    normalize_spatial,
+)
 
 WHO_STEP_NAMES = [
     "Step 1: Palm to palm",
@@ -49,17 +53,16 @@ WHO_STEP_NAMES = [
 # 1. Model Architecture Definitions
 # ==============================================================================
 
+
 class Paper1DCNN(nn.Module):
     """1D Temporal CNN Baseline (Ivanovs et al., Baltic DB&IS 2026)."""
+
     def __init__(self, input_dim=144, num_classes=6, dropout=0.3):
         super().__init__()
         self.conv1 = nn.Conv1d(input_dim, 64, kernel_size=3, padding=1)
         self.conv2 = nn.Conv1d(64, 64, kernel_size=3, padding=1)
         self.pool = nn.AdaptiveAvgPool1d(1)
-        self.fc = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(64, num_classes)
-        )
+        self.fc = nn.Sequential(nn.Dropout(dropout), nn.Linear(64, num_classes))
 
     def forward(self, x):
         # x: (B, T, D) -> (B, D, T)
@@ -71,13 +74,18 @@ class Paper1DCNN(nn.Module):
 
 
 class VanillaLSTM(nn.Module):
-    def __init__(self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3):
+    def __init__(
+        self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3
+    ):
         super().__init__()
-        self.lstm = nn.LSTM(input_dim, hidden_dim, num_layers=num_layers, batch_first=True, dropout=dropout)
-        self.fc = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(hidden_dim, num_classes)
+        self.lstm = nn.LSTM(
+            input_dim,
+            hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=dropout,
         )
+        self.fc = nn.Sequential(nn.Dropout(dropout), nn.Linear(hidden_dim, num_classes))
 
     def forward(self, x):
         out, _ = self.lstm(x)
@@ -85,13 +93,18 @@ class VanillaLSTM(nn.Module):
 
 
 class VanillaGRU(nn.Module):
-    def __init__(self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3):
+    def __init__(
+        self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3
+    ):
         super().__init__()
-        self.gru = nn.GRU(input_dim, hidden_dim, num_layers=num_layers, batch_first=True, dropout=dropout)
-        self.fc = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(hidden_dim, num_classes)
+        self.gru = nn.GRU(
+            input_dim,
+            hidden_dim,
+            num_layers=num_layers,
+            batch_first=True,
+            dropout=dropout,
         )
+        self.fc = nn.Sequential(nn.Dropout(dropout), nn.Linear(hidden_dim, num_classes))
 
     def forward(self, x):
         out, _ = self.gru(x)
@@ -100,14 +113,19 @@ class VanillaGRU(nn.Module):
 
 class DilatedTCN(nn.Module):
     """Dilated Temporal Convolutional Network with residual connections."""
+
     def __init__(self, input_dim=144, num_classes=6, num_channels=64, dropout=0.3):
         super().__init__()
         self.init_conv = nn.Conv1d(input_dim, num_channels, kernel_size=1)
         # Dilations: 1, 2, 4, 8
-        self.convs = nn.ModuleList([
-            nn.Conv1d(num_channels, num_channels, kernel_size=3, padding=d, dilation=d)
-            for d in [1, 2, 4, 8]
-        ])
+        self.convs = nn.ModuleList(
+            [
+                nn.Conv1d(
+                    num_channels, num_channels, kernel_size=3, padding=d, dilation=d
+                )
+                for d in [1, 2, 4, 8]
+            ]
+        )
         self.norms = nn.ModuleList([nn.BatchNorm1d(num_channels) for _ in range(4)])
         self.drop = nn.Dropout(dropout)
         self.fc = nn.Linear(num_channels, num_classes)
@@ -124,18 +142,29 @@ class DilatedTCN(nn.Module):
 
 class TemporalTransformer(nn.Module):
     """Temporal Transformer with Multi-Head Self-Attention."""
-    def __init__(self, input_dim=144, num_classes=6, d_model=128, nhead=4, num_layers=2, dropout=0.3):
+
+    def __init__(
+        self,
+        input_dim=144,
+        num_classes=6,
+        d_model=128,
+        nhead=4,
+        num_layers=2,
+        dropout=0.3,
+    ):
         super().__init__()
         self.proj = nn.Linear(input_dim, d_model)
         self.pos_emb = nn.Parameter(torch.randn(1, 48, d_model) * 0.02)
         encoder_layer = nn.TransformerEncoderLayer(
-            d_model=d_model, nhead=nhead, dim_feedforward=256, dropout=dropout, batch_first=True
+            d_model=d_model,
+            nhead=nhead,
+            dim_feedforward=256,
+            dropout=dropout,
+            batch_first=True,
         )
         self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)
         self.fc = nn.Sequential(
-            nn.LayerNorm(d_model),
-            nn.Dropout(dropout),
-            nn.Linear(d_model, num_classes)
+            nn.LayerNorm(d_model), nn.Dropout(dropout), nn.Linear(d_model, num_classes)
         )
 
     def forward(self, x):
@@ -148,7 +177,10 @@ class TemporalTransformer(nn.Module):
 
 class ProposedBiLSTMAttn(nn.Module):
     """Proposed BiLSTM with Temporal Attention."""
-    def __init__(self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3):
+
+    def __init__(
+        self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3
+    ):
         super().__init__()
         self.proj = nn.Sequential(
             nn.Linear(input_dim, 128),
@@ -190,6 +222,7 @@ class ProposedBiLSTMAttn(nn.Module):
 # 2. Window Dataset Helper
 # ==============================================================================
 
+
 class WHO6StepWindows:
     def __init__(self, features, presence, labels, window=48, device="cuda"):
         lengths = [len(x) for x in features]
@@ -229,7 +262,10 @@ class WHO6StepWindows:
             else torch.arange(len(self.starts), device=self.starts.device)
         )
         for batch in order.split(batch_size):
-            yield self.frames[self.starts[batch, None] + self.steps], self.targets[batch]
+            yield (
+                self.frames[self.starts[batch, None] + self.steps],
+                self.targets[batch],
+            )
 
 
 def evaluate(model, data):
@@ -241,14 +277,27 @@ def evaluate(model, data):
     ys = data.targets.cpu().numpy()
     ps = torch.cat(outputs).cpu().numpy()
     acc = float(accuracy_score(ys, ps))
-    f1 = float(f1_score(ys, ps, labels=list(range(6)), average="macro", zero_division=0))
+    f1 = float(
+        f1_score(ys, ps, labels=list(range(6)), average="macro", zero_division=0)
+    )
     return acc, f1
 
 
-def train_model(model_cls, train_data, val_data, test_data, epochs=15, lr=0.001, wd=1e-3, device="cuda"):
+def train_model(
+    model_cls,
+    train_data,
+    val_data,
+    test_data,
+    epochs=15,
+    lr=0.001,
+    wd=1e-3,
+    device="cuda",
+):
     model = model_cls().to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-5)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=epochs, eta_min=1e-5
+    )
     loss_fn = nn.CrossEntropyLoss()
 
     best_val_f1 = -1.0
@@ -289,7 +338,10 @@ def main():
     np.random.seed(42)
     torch.manual_seed(42)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[*] Starting Multi-Method & Cross-Environment Benchmark on: {device}", flush=True)
+    print(
+        f"[*] Starting Multi-Method & Cross-Environment Benchmark on: {device}",
+        flush=True,
+    )
 
     cache = ROOT / "data" / "landmarks_baseline"
     stats_df = pd.read_csv(ROOT / "data" / "raw" / "statistics.csv")
@@ -297,7 +349,10 @@ def main():
     stem_to_loc = dict(zip(stats_df["stem"], stats_df["location"]))
 
     # Pre-extract all 212 videos to memory for speed
-    print("[*] Pre-extracting 144-dim geometric features for all 212 videos...", flush=True)
+    print(
+        "[*] Pre-extracting 144-dim geometric features for all 212 videos...",
+        flush=True,
+    )
     all_videos = {}
     for p in cache.glob("*.npz"):
         stem = p.stem
@@ -325,9 +380,13 @@ def main():
     print("=" * 70, flush=True)
 
     split = json.loads((ROOT / "data" / "split_info.json").read_bytes())
-    train_stems = [r["video_stem"] for r in split["train"] if r["video_stem"] in all_videos]
+    train_stems = [
+        r["video_stem"] for r in split["train"] if r["video_stem"] in all_videos
+    ]
     val_stems = [r["video_stem"] for r in split["val"] if r["video_stem"] in all_videos]
-    test_stems = [r["video_stem"] for r in split["test"] if r["video_stem"] in all_videos]
+    test_stems = [
+        r["video_stem"] for r in split["test"] if r["video_stem"] in all_videos
+    ]
 
     scaler = FeatureStandardizer().fit([all_videos[s]["feat"] for s in train_stems])
 
@@ -342,24 +401,48 @@ def main():
     test_ds = build_dataset(test_stems)
 
     architectures = [
-        ("1D Temporal CNN (Ivanovs et al.)", lambda: Paper1DCNN(input_dim=144, num_classes=6)),
+        (
+            "1D Temporal CNN (Ivanovs et al.)",
+            lambda: Paper1DCNN(input_dim=144, num_classes=6),
+        ),
         ("Vanilla LSTM", lambda: VanillaLSTM(input_dim=144, num_classes=6)),
         ("Vanilla GRU", lambda: VanillaGRU(input_dim=144, num_classes=6)),
-        ("Dilated TCN (Temporal ConvNet)", lambda: DilatedTCN(input_dim=144, num_classes=6)),
-        ("Temporal Transformer (Self-Attn)", lambda: TemporalTransformer(input_dim=144, num_classes=6)),
-        ("Proposed BiLSTM + Temporal Attention", lambda: ProposedBiLSTMAttn(input_dim=144, num_classes=6)),
+        (
+            "Dilated TCN (Temporal ConvNet)",
+            lambda: DilatedTCN(input_dim=144, num_classes=6),
+        ),
+        (
+            "Temporal Transformer (Self-Attn)",
+            lambda: TemporalTransformer(input_dim=144, num_classes=6),
+        ),
+        (
+            "Proposed BiLSTM + Temporal Attention",
+            lambda: ProposedBiLSTMAttn(input_dim=144, num_classes=6),
+        ),
     ]
 
     arch_results = []
     for name, model_fn in architectures:
         print(f"[*] Training {name}...", flush=True)
         t0 = time.time()
-        res = train_model(model_fn, train_ds, val_ds, test_ds, epochs=15, lr=0.001, wd=1e-3, device=device)
+        res = train_model(
+            model_fn,
+            train_ds,
+            val_ds,
+            test_ds,
+            epochs=15,
+            lr=0.001,
+            wd=1e-3,
+            device=device,
+        )
         elapsed = time.time() - t0
         res["model"] = name
         res["elapsed_s"] = round(elapsed, 1)
         arch_results.append(res)
-        print(f"    >> Test Acc: {res['test_acc']*100:.2f}% | Test F1: {res['test_macro_f1']*100:.2f}% | Elapsed: {elapsed:.1f}s", flush=True)
+        print(
+            f"    >> Test Acc: {res['test_acc'] * 100:.2f}% | Test F1: {res['test_macro_f1'] * 100:.2f}% | Elapsed: {elapsed:.1f}s",
+            flush=True,
+        )
 
     out_p1 = ROOT / "paper_assets" / "benchmark_multi_methods.json"
     out_p1.write_text(json.dumps(arch_results, indent=2), encoding="utf-8")
@@ -368,7 +451,9 @@ def main():
     # PART 2: Cross-Environment Domain Generalization (Leave-One-Environment-Out)
     # ==========================================================================
     print("\n" + "=" * 70)
-    print("PART 2: CROSS-ENVIRONMENT DOMAIN GENERALIZATION (3-Fold Washbasin Cross-Validation)")
+    print(
+        "PART 2: CROSS-ENVIRONMENT DOMAIN GENERALIZATION (3-Fold Washbasin Cross-Validation)"
+    )
     print("=" * 70, flush=True)
 
     locations = ["Interface_number_1", "Interface_number_2", "Interface_number_3"]
@@ -376,9 +461,14 @@ def main():
 
     for test_idx, test_loc in enumerate(locations):
         train_locs = [loc for loc in locations if loc != test_loc]
-        print(f"\n[*] Fold {test_idx+1}: Train on {train_locs} -> Test on unseen {test_loc}...", flush=True)
+        print(
+            f"\n[*] Fold {test_idx + 1}: Train on {train_locs} -> Test on unseen {test_loc}...",
+            flush=True,
+        )
 
-        env_train_stems = [s for s, v in all_videos.items() if v["location"] in train_locs]
+        env_train_stems = [
+            s for s, v in all_videos.items() if v["location"] in train_locs
+        ]
         env_test_stems = [s for s, v in all_videos.items() if v["location"] == test_loc]
 
         # Use 15% of train stems for validation
@@ -389,26 +479,54 @@ def main():
         fold_train_stems = shuffled[:split_point]
         fold_val_stems = shuffled[split_point:]
 
-        fold_scaler = FeatureStandardizer().fit([all_videos[s]["feat"] for s in fold_train_stems])
+        fold_scaler = FeatureStandardizer().fit(
+            [all_videos[s]["feat"] for s in fold_train_stems]
+        )
 
-        fold_train_ds = WHO6StepWindows([fold_scaler.transform(all_videos[s]["feat"]) for s in fold_train_stems],
-                                         [all_videos[s]["presence"] for s in fold_train_stems],
-                                         [all_videos[s]["labels"] for s in fold_train_stems], window=48, device=device)
-        fold_val_ds = WHO6StepWindows([fold_scaler.transform(all_videos[s]["feat"]) for s in fold_val_stems],
-                                       [all_videos[s]["presence"] for s in fold_val_stems],
-                                       [all_videos[s]["labels"] for s in fold_val_stems], window=48, device=device)
-        fold_test_ds = WHO6StepWindows([fold_scaler.transform(all_videos[s]["feat"]) for s in env_test_stems],
-                                        [all_videos[s]["presence"] for s in env_test_stems],
-                                        [all_videos[s]["labels"] for s in env_test_stems], window=48, device=device)
+        fold_train_ds = WHO6StepWindows(
+            [fold_scaler.transform(all_videos[s]["feat"]) for s in fold_train_stems],
+            [all_videos[s]["presence"] for s in fold_train_stems],
+            [all_videos[s]["labels"] for s in fold_train_stems],
+            window=48,
+            device=device,
+        )
+        fold_val_ds = WHO6StepWindows(
+            [fold_scaler.transform(all_videos[s]["feat"]) for s in fold_val_stems],
+            [all_videos[s]["presence"] for s in fold_val_stems],
+            [all_videos[s]["labels"] for s in fold_val_stems],
+            window=48,
+            device=device,
+        )
+        fold_test_ds = WHO6StepWindows(
+            [fold_scaler.transform(all_videos[s]["feat"]) for s in env_test_stems],
+            [all_videos[s]["presence"] for s in env_test_stems],
+            [all_videos[s]["labels"] for s in env_test_stems],
+            window=48,
+            device=device,
+        )
 
-        print(f"    Windows -> Train: {len(fold_train_ds)}, Val: {len(fold_val_ds)}, Test Unseen: {len(fold_test_ds)}", flush=True)
-        res = train_model(lambda: ProposedBiLSTMAttn(input_dim=144, num_classes=6),
-                          fold_train_ds, fold_val_ds, fold_test_ds, epochs=15, lr=0.001, wd=1e-3, device=device)
+        print(
+            f"    Windows -> Train: {len(fold_train_ds)}, Val: {len(fold_val_ds)}, Test Unseen: {len(fold_test_ds)}",
+            flush=True,
+        )
+        res = train_model(
+            lambda: ProposedBiLSTMAttn(input_dim=144, num_classes=6),
+            fold_train_ds,
+            fold_val_ds,
+            fold_test_ds,
+            epochs=15,
+            lr=0.001,
+            wd=1e-3,
+            device=device,
+        )
         res["test_environment"] = test_loc
         res["test_videos"] = len(env_test_stems)
         res["test_windows"] = len(fold_test_ds)
         cross_env_results.append(res)
-        print(f"    >> Fold {test_idx+1} Result: Test Acc = {res['test_acc']*100:.2f}%, Test Macro-F1 = {res['test_macro_f1']*100:.2f}%", flush=True)
+        print(
+            f"    >> Fold {test_idx + 1} Result: Test Acc = {res['test_acc'] * 100:.2f}%, Test Macro-F1 = {res['test_macro_f1'] * 100:.2f}%",
+            flush=True,
+        )
 
     # Average cross-environment metrics
     avg_cross_acc = np.mean([r["test_acc"] for r in cross_env_results])
@@ -430,10 +548,16 @@ def main():
     print("\n" + "=" * 70)
     print("FINAL SUMMARY: CROSS-ENVIRONMENT GENERALIZATION")
     print("=" * 70)
-    print(f">> Mean Zero-Shot Cross-Washbasin Accuracy: {avg_cross_acc*100:.2f}% ± {std_cross_acc*100:.2f}% <<")
-    print(f">> Mean Zero-Shot Cross-Washbasin Macro-F1: {avg_cross_f1*100:.2f}% ± {std_cross_f1*100:.2f}% <<")
+    print(
+        f">> Mean Zero-Shot Cross-Washbasin Accuracy: {avg_cross_acc * 100:.2f}% ± {std_cross_acc * 100:.2f}% <<"
+    )
+    print(
+        f">> Mean Zero-Shot Cross-Washbasin Macro-F1: {avg_cross_f1 * 100:.2f}% ± {std_cross_f1 * 100:.2f}% <<"
+    )
     print("=" * 70)
-    print("Results saved to: paper_assets/benchmark_multi_methods.json and cross_environment_benchmark.json")
+    print(
+        "Results saved to: paper_assets/benchmark_multi_methods.json and cross_environment_benchmark.json"
+    )
 
 
 if __name__ == "__main__":

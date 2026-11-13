@@ -5,12 +5,13 @@ import base64
 import subprocess
 import markdown
 
-sys.stdout.reconfigure(encoding='utf-8')
+sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS_DIR = os.path.join(ROOT, "paper_assets")
 FIGURES_DIR = os.path.join(ASSETS_DIR, "figures")
 CHROME_PATH = r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+
 
 def img_to_base64(img_path):
     if not os.path.exists(img_path):
@@ -20,33 +21,41 @@ def img_to_base64(img_path):
         data = base64.b64encode(f.read()).decode("utf-8")
     return f"data:image/png;base64,{data}"
 
+
 def render_math_safe_markdown(md_text):
     math_blocks = []
+
     def save_block(match):
         math_blocks.append(match.group(1))
-        return f"%%MATHBLOCK_{len(math_blocks)-1}%%"
-    md_text = re.sub(r'\$\$(.*?)\$\$', save_block, md_text, flags=re.DOTALL)
+        return f"%%MATHBLOCK_{len(math_blocks) - 1}%%"
+
+    md_text = re.sub(r"\$\$(.*?)\$\$", save_block, md_text, flags=re.DOTALL)
 
     math_inlines = []
+
     def save_inline(match):
         math_inlines.append(match.group(1))
-        return f"%%MATHINLINE_{len(math_inlines)-1}%%"
-    md_text = re.sub(r'(?<!\$)\$(?!\$)(.*?)(?<!\$)\$(?!\$)', save_inline, md_text)
+        return f"%%MATHINLINE_{len(math_inlines) - 1}%%"
 
-    html_body = markdown.markdown(md_text, extensions=['tables', 'fenced_code'])
+    md_text = re.sub(r"(?<!\$)\$(?!\$)(.*?)(?<!\$)\$(?!\$)", save_inline, md_text)
+
+    html_body = markdown.markdown(md_text, extensions=["tables", "fenced_code"])
 
     for i, b in enumerate(math_blocks):
         clean_b = b.strip()
-        html_body = html_body.replace(f"%%MATHBLOCK_{i}%%", f'<div class="math-display">$${clean_b}$$</div>')
+        html_body = html_body.replace(
+            f"%%MATHBLOCK_{i}%%", f'<div class="math-display">$${clean_b}$$</div>'
+        )
 
     for i, inl in enumerate(math_inlines):
         clean_inl = inl.strip()
-        html_body = html_body.replace(f"%%MATHINLINE_{i}%%", f'${clean_inl}$')
+        html_body = html_body.replace(f"%%MATHINLINE_{i}%%", f"${clean_inl}$")
 
     return html_body
 
+
 def get_base_css(lang="vi"):
-    return f'''
+    return f"""
 @page {{
     size: A4;
     margin: 22mm 18mm 22mm 18mm;
@@ -253,7 +262,8 @@ hr {{
     border-top: 1px solid #E2E8F0;
     margin: 18px 0;
 }}
-'''
+"""
+
 
 def build_vietnamese_pdf():
     print("\n--- Building Vietnamese PDF Paper ---")
@@ -261,7 +271,9 @@ def build_vietnamese_pdf():
     with open(md_path, "r", encoding="utf-8") as f:
         md_text = f.read()
 
-    b64_fig0 = img_to_base64(os.path.join(FIGURES_DIR, "fig0_pipeline_architecture.png"))
+    b64_fig0 = img_to_base64(
+        os.path.join(FIGURES_DIR, "fig0_pipeline_architecture.png")
+    )
     b64_fig1 = img_to_base64(os.path.join(FIGURES_DIR, "fig1_confusion_matrix.png"))
     b64_fig2 = img_to_base64(os.path.join(FIGURES_DIR, "fig2_csi_clinical_scatter.png"))
     b64_fig3 = img_to_base64(os.path.join(FIGURES_DIR, "fig3_temporal_timeline.png"))
@@ -294,7 +306,7 @@ def build_vietnamese_pdf():
     </div>
     '''
 
-    ascii_pattern = re.compile(r'```.*?\[Video Camera\].*?```', re.DOTALL)
+    ascii_pattern = re.compile(r"```.*?\[Video Camera\].*?```", re.DOTALL)
     if ascii_pattern.search(md_text):
         md_text = ascii_pattern.sub("<!-- FIG0_PLACEHOLDER -->", md_text)
 
@@ -303,7 +315,9 @@ def build_vietnamese_pdf():
     if "<!-- FIG0_PLACEHOLDER -->" in html_body:
         html_body = html_body.replace("<!-- FIG0_PLACEHOLDER -->", fig0_html)
     else:
-        html_body = html_body.replace("<h2>3. PHƯƠNG PHÁP ĐỀ XUẤT", f"{fig0_html}\n<h2>3. PHƯƠNG PHÁP ĐỀ XUẤT")
+        html_body = html_body.replace(
+            "<h2>3. PHƯƠNG PHÁP ĐỀ XUẤT", f"{fig0_html}\n<h2>3. PHƯƠNG PHÁP ĐỀ XUẤT"
+        )
 
     table3_marker = "Bảng 3:"
     if table3_marker in html_body:
@@ -333,13 +347,13 @@ def build_vietnamese_pdf():
             html_body = parts[0] + table5_marker + parts[1]
 
     html_body = re.sub(
-        r'<h2>TÓM TẮT \(ABSTRACT\)</h2>\s*<p>(.*?)</p>',
+        r"<h2>TÓM TẮT \(ABSTRACT\)</h2>\s*<p>(.*?)</p>",
         r'<div class="abstract-box"><h2 class="abstract-title">TÓM TẮT (ABSTRACT)</h2><p>\1</p></div>',
         html_body,
-        flags=re.DOTALL
+        flags=re.DOTALL,
     )
 
-    full_html = f'''<!DOCTYPE html>
+    full_html = f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -361,13 +375,17 @@ def build_vietnamese_pdf():
 <body>
 {html_body}
 </body>
-</html>'''
+</html>"""
 
-    html_out = os.path.join(ASSETS_DIR, "BAI_BAO_KHOA_HOC_WHO_HANDWASHING_TIENG_VIET.html")
+    html_out = os.path.join(
+        ASSETS_DIR, "BAI_BAO_KHOA_HOC_WHO_HANDWASHING_TIENG_VIET.html"
+    )
     with open(html_out, "w", encoding="utf-8") as f:
         f.write(full_html)
 
-    pdf_out = os.path.join(ASSETS_DIR, "BAI_BAO_KHOA_HOC_WHO_HANDWASHING_TIENG_VIET.pdf")
+    pdf_out = os.path.join(
+        ASSETS_DIR, "BAI_BAO_KHOA_HOC_WHO_HANDWASHING_TIENG_VIET.pdf"
+    )
     header_tpl = '<div style="font-size: 8pt; width: 100%; text-align: right; color: #64748B; padding-right: 18mm; font-family: Times New Roman, serif; font-style: italic;">Nghiên cứu Nhận diện Động tác Rửa tay Chuẩn WHO - AI Healthcare</div>'
     footer_tpl = '<div style="font-size: 8.5pt; width: 100%; text-align: center; color: #475569; font-family: Times New Roman, serif;">Trang <span class="pageNumber"></span> / <span class="totalPages"></span></div>'
 
@@ -382,7 +400,7 @@ def build_vietnamese_pdf():
         f"--header-template={header_tpl}",
         f"--footer-template={footer_tpl}",
         f"--print-to-pdf={pdf_out}",
-        html_out
+        html_out,
     ]
 
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
@@ -392,13 +410,16 @@ def build_vietnamese_pdf():
     else:
         print("ERROR: Vietnamese PDF was not generated!")
 
+
 def build_english_pdf():
     print("\n--- Building English PDF Manuscript ---")
     md_path = os.path.join(ASSETS_DIR, "MANUSCRIPT.md")
     with open(md_path, "r", encoding="utf-8") as f:
         md_text = f.read()
 
-    b64_fig0 = img_to_base64(os.path.join(FIGURES_DIR, "fig0_pipeline_architecture.png"))
+    b64_fig0 = img_to_base64(
+        os.path.join(FIGURES_DIR, "fig0_pipeline_architecture.png")
+    )
     b64_fig1 = img_to_base64(os.path.join(FIGURES_DIR, "fig1_confusion_matrix.png"))
     b64_fig2 = img_to_base64(os.path.join(FIGURES_DIR, "fig2_csi_clinical_scatter.png"))
     b64_fig3 = img_to_base64(os.path.join(FIGURES_DIR, "fig3_temporal_timeline.png"))
@@ -435,7 +456,9 @@ def build_english_pdf():
 
     # Insert Fig 0 into Section 3
     if "<h2>3. Methodology</h2>" in html_body:
-        html_body = html_body.replace("<h2>3. Methodology</h2>", f"<h2>3. Methodology</h2>\n{fig0_html}")
+        html_body = html_body.replace(
+            "<h2>3. Methodology</h2>", f"<h2>3. Methodology</h2>\n{fig0_html}"
+        )
 
     # Insert Fig 1 (Confusion Matrix) after Table 3
     table3_marker = "Table 3:"
@@ -469,13 +492,13 @@ def build_english_pdf():
 
     # Wrap Abstract in abstract-box
     html_body = re.sub(
-        r'<h2>Abstract</h2>\s*<p>(.*?)</p>',
+        r"<h2>Abstract</h2>\s*<p>(.*?)</p>",
         r'<div class="abstract-box"><h2 class="abstract-title">Abstract</h2><p>\1</p></div>',
         html_body,
-        flags=re.DOTALL
+        flags=re.DOTALL,
     )
 
-    full_html = f'''<!DOCTYPE html>
+    full_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -497,7 +520,7 @@ def build_english_pdf():
 <body>
 {html_body}
 </body>
-</html>'''
+</html>"""
 
     html_out = os.path.join(ASSETS_DIR, "MANUSCRIPT_WHO_HANDWASHING_ENGLISH.html")
     with open(html_out, "w", encoding="utf-8") as f:
@@ -518,7 +541,7 @@ def build_english_pdf():
         f"--header-template={header_tpl}",
         f"--footer-template={footer_tpl}",
         f"--print-to-pdf={pdf_out}",
-        html_out
+        html_out,
     ]
 
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
@@ -527,6 +550,7 @@ def build_english_pdf():
         print(f"SUCCESS (EN): Generated {pdf_out} ({size_mb:.2f} MB)")
     else:
         print("ERROR: English PDF was not generated!")
+
 
 if __name__ == "__main__":
     build_vietnamese_pdf()

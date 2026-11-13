@@ -16,13 +16,22 @@ OUTPUT_DIR = PROJECT_ROOT / "models" / "gru_shape_relation_motion"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 cmd = [
-    sys.executable, "-u", str(REPO_DIR / "train.py"),
-    "--config", str(CONFIG_PATH),
-    "--data-dir", str(DATA_DIR),
-    "--output-dir", str(OUTPUT_DIR),
-    "--groups", "shape", "relation", "motion",
+    sys.executable,
+    "-u",
+    str(REPO_DIR / "train.py"),
+    "--config",
+    str(CONFIG_PATH),
+    "--data-dir",
+    str(DATA_DIR),
+    "--output-dir",
+    str(OUTPUT_DIR),
+    "--groups",
+    "shape",
+    "relation",
+    "motion",
     "--evaluate-test",
-    "--resume", "auto",
+    "--resume",
+    "auto",
 ]
 
 print("Executing command:")

@@ -58,7 +58,9 @@ class ComplianceEngine:
         self.weights = weights
         assert abs(sum(weights) - 1.0) < 1e-4, "Weights must sum to 1.0"
 
-    def filter_predictions(self, raw_preds: np.ndarray, min_run_length: int = 10) -> np.ndarray:
+    def filter_predictions(
+        self, raw_preds: np.ndarray, min_run_length: int = 10
+    ) -> np.ndarray:
         """
         Run-length filtering to remove high-frequency temporal flickers.
         Runs shorter than min_run_length frames are replaced by surrounding context.
@@ -82,7 +84,11 @@ class ComplianceEngine:
         for idx, (val, start, end) in enumerate(runs):
             length = end - start
             if length < min_run_length:
-                prev_val = runs[idx - 1][0] if idx > 0 else (runs[idx + 1][0] if idx + 1 < len(runs) else val)
+                prev_val = (
+                    runs[idx - 1][0]
+                    if idx > 0
+                    else (runs[idx + 1][0] if idx + 1 < len(runs) else val)
+                )
                 filtered[start:end] = prev_val
 
         return filtered
@@ -128,7 +134,9 @@ class ComplianceEngine:
 
         return segments
 
-    def compute_completeness(self, accumulated_durations: Dict[int, float]) -> Tuple[float, List[int]]:
+    def compute_completeness(
+        self, accumulated_durations: Dict[int, float]
+    ) -> Tuple[float, List[int]]:
         """
         Calculates S_comp: fraction of 6 WHO steps performed for >= min_step_duration_sec.
         Returns:
@@ -147,7 +155,9 @@ class ComplianceEngine:
         score = len(completed) / 6.0
         return score, missed
 
-    def compute_duration_adequacy(self, accumulated_durations: Dict[int, float]) -> Tuple[float, List[int]]:
+    def compute_duration_adequacy(
+        self, accumulated_durations: Dict[int, float]
+    ) -> Tuple[float, List[int]]:
         """
         Calculates S_dur: adequacy of time spent on each step and overall procedure.
         Returns:
@@ -208,7 +218,9 @@ class ComplianceEngine:
         Returns:
             structured evaluation dict
         """
-        filtered = self.filter_predictions(predictions, min_run_length=int(self.fps * 0.4))
+        filtered = self.filter_predictions(
+            predictions, min_run_length=int(self.fps * 0.4)
+        )
         segments = self.extract_segments(filtered)
 
         # Accumulated duration per step
@@ -226,17 +238,26 @@ class ComplianceEngine:
         # Clinical recommendations
         feedback = []
         if missed:
-            feedback.append(f"Cảnh báo: Bỏ sót {len(missed)} bước WHO: " + ", ".join([f"Bước {s}" for s in missed]))
+            feedback.append(
+                f"Cảnh báo: Bỏ sót {len(missed)} bước WHO: "
+                + ", ".join([f"Bước {s}" for s in missed])
+            )
         if suboptimal:
             feedback.append(
                 f"Lưu ý thời gian: Các bước chưa đủ thời gian khuyến nghị ({self.target_step_duration_sec}s): "
-                + ", ".join([f"Bước {s} ({accumulated_dur[s]:.1f}s)" for s in suboptimal])
+                + ", ".join(
+                    [f"Bước {s} ({accumulated_dur[s]:.1f}s)" for s in suboptimal]
+                )
             )
         total_who_time = sum(accumulated_dur.values())
         if total_who_time < self.target_total_duration_sec:
-            feedback.append(f"Tổng thời gian rửa kỹ thuật ({total_who_time:.1f}s) chưa đạt chuẩn tối thiểu ({self.target_total_duration_sec}s).")
+            feedback.append(
+                f"Tổng thời gian rửa kỹ thuật ({total_who_time:.1f}s) chưa đạt chuẩn tối thiểu ({self.target_total_duration_sec}s)."
+            )
         if not feedback:
-            feedback.append("Xuất sắc: Quy trình rửa tay đạt chuẩn 6 bước WHO cả về thời lượng và trình tự!")
+            feedback.append(
+                "Xuất sắc: Quy trình rửa tay đạt chuẩn 6 bước WHO cả về thời lượng và trình tự!"
+            )
 
         return {
             "csi_score": round(csi, 1),
@@ -244,7 +265,9 @@ class ComplianceEngine:
             "duration_score": round(s_dur * 100, 1),
             "order_score": round(s_order * 100, 1),
             "total_who_duration_sec": round(total_who_time, 1),
-            "durations_per_step": {f"Step {s}": round(accumulated_dur[s], 1) for s in range(1, 7)},
+            "durations_per_step": {
+                f"Step {s}": round(accumulated_dur[s], 1) for s in range(1, 7)
+            },
             "missed_steps": missed,
             "suboptimal_steps": suboptimal,
             "num_segments": len(segments),

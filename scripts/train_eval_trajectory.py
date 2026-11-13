@@ -21,7 +21,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 from sklearn.metrics import accuracy_score, classification_report, f1_score
 
-from src.features import FeatureStandardizer, impute_missing_landmarks, normalize_spatial
+from src.features import (
+    FeatureStandardizer,
+    impute_missing_landmarks,
+    normalize_spatial,
+)
 
 WHO_STEP_NAMES = [
     "Step 1: Palm to palm",
@@ -68,7 +72,9 @@ def extract_18_geom(raw_coords, norm_loc_coords):
 
 
 class BiLSTM6ClassAttention(nn.Module):
-    def __init__(self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3):
+    def __init__(
+        self, input_dim=144, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3
+    ):
         super().__init__()
         self.proj = nn.Sequential(
             nn.Linear(input_dim, 128),
@@ -146,7 +152,10 @@ class WHO6StepWindows:
             else torch.arange(len(self.starts), device=self.starts.device)
         )
         for batch in order.split(batch_size):
-            yield self.frames[self.starts[batch, None] + self.steps], self.targets[batch]
+            yield (
+                self.frames[self.starts[batch, None] + self.steps],
+                self.targets[batch],
+            )
 
 
 def evaluate_metrics(model, data):
@@ -158,7 +167,9 @@ def evaluate_metrics(model, data):
     ys = data.targets.cpu().numpy()
     ps = torch.cat(outputs).cpu().numpy()
     acc = float(accuracy_score(ys, ps))
-    f1 = float(f1_score(ys, ps, labels=list(range(6)), average="macro", zero_division=0))
+    f1 = float(
+        f1_score(ys, ps, labels=list(range(6)), average="macro", zero_division=0)
+    )
     return acc, f1, ps, ys
 
 
@@ -172,9 +183,9 @@ def run_experiment(use_geometric=True, epochs=15, weight_decay=1e-3, lr=0.001, s
     out_dir = ROOT / "results" / f"who_6class_{mode_name}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"RUNNING: {mode_name.upper()} (epochs={epochs}, wd={weight_decay})")
-    print(f"{'='*60}", flush=True)
+    print(f"{'=' * 60}", flush=True)
 
     cache = ROOT / "data" / "landmarks_baseline"
     split = json.loads((ROOT / "data" / "split_info.json").read_bytes())
@@ -192,7 +203,9 @@ def run_experiment(use_geometric=True, epochs=15, weight_decay=1e-3, lr=0.001, s
 
                 if use_geometric:
                     geom = extract_18_geom(imputed_raw, norm_loc)
-                    full_feat = np.concatenate([norm_loc, geom], axis=-1).astype(np.float32)
+                    full_feat = np.concatenate([norm_loc, geom], axis=-1).astype(
+                        np.float32
+                    )
                 else:
                     full_feat = norm_loc.astype(np.float32)
 
@@ -201,17 +214,25 @@ def run_experiment(use_geometric=True, epochs=15, weight_decay=1e-3, lr=0.001, s
                 labels[part].append(y.copy())
 
     scaler = FeatureStandardizer().fit(features["train"])
-    scaled_features = {part: [scaler.transform(x) for x in features[part]] for part in features}
+    scaled_features = {
+        part: [scaler.transform(x) for x in features[part]] for part in features
+    }
 
     datasets = {
-        k: WHO6StepWindows(scaled_features[k], flags[k], labels[k], window=48, device=device)
+        k: WHO6StepWindows(
+            scaled_features[k], flags[k], labels[k], window=48, device=device
+        )
         for k in ("train", "val", "test")
     }
 
     input_dim = 144 if use_geometric else 126
-    model = BiLSTM6ClassAttention(input_dim=input_dim, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3).to(device)
+    model = BiLSTM6ClassAttention(
+        input_dim=input_dim, hidden_dim=64, num_layers=2, num_classes=6, dropout=0.3
+    ).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-5)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=epochs, eta_min=1e-5
+    )
     loss_fn = nn.CrossEntropyLoss()
 
     best_val_f1 = -1.0
@@ -258,18 +279,20 @@ def run_experiment(use_geometric=True, epochs=15, weight_decay=1e-3, lr=0.001, s
 
         marker = " <== BEST VAL" if is_best else ""
         print(
-            f"Ep {epoch:02d} | TrainLoss: {train_loss:.4f} | ValAcc: {val_acc*100:.2f}% (F1: {val_f1*100:.2f}%) | "
-            f"TestAcc: {test_acc*100:.2f}% (F1: {test_f1*100:.2f}%){marker}",
+            f"Ep {epoch:02d} | TrainLoss: {train_loss:.4f} | ValAcc: {val_acc * 100:.2f}% (F1: {val_f1 * 100:.2f}%) | "
+            f"TestAcc: {test_acc * 100:.2f}% (F1: {test_f1 * 100:.2f}%){marker}",
             flush=True,
         )
 
     print(f"\n---> {mode_name.upper()} SUMMARY <---")
     print(f"Selected by Best Val F1 at Epoch {best_epoch}:")
-    print(f"Val F1: {best_val_f1*100:.2f}%")
-    print(f"Test Accuracy: {best_test_acc*100:.2f}%")
-    print(f"Test Macro-F1: {best_test_f1*100:.2f}%")
+    print(f"Val F1: {best_val_f1 * 100:.2f}%")
+    print(f"Test Accuracy: {best_test_acc * 100:.2f}%")
+    print(f"Test Macro-F1: {best_test_f1 * 100:.2f}%")
 
-    (out_dir / "trajectory.json").write_text(json.dumps(trajectory, indent=2), encoding="utf-8")
+    (out_dir / "trajectory.json").write_text(
+        json.dumps(trajectory, indent=2), encoding="utf-8"
+    )
     return best_test_acc, best_test_f1
 
 
