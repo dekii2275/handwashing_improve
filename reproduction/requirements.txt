@@ -1,0 +1,11 @@
+# Versions observed in the preserved Python 3.11 environment on 2026-12-15.
+# CUDA 12.4 wheels for the torch version recorded by the completed runs.
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+numpy==2.4.6
+pandas==3.1.0
+scipy==1.17.1
+scikit-learn==1.9.1
+mediapipe==1.2.0
+opencv-contrib-python==5.1.0.95
+pytest==9.2.0

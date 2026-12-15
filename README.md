@@ -1,145 +1,98 @@
-# Hand-Washing Movement Recognition Based on Hand Skeleton Landmarks
+# Handwashing — baseline tái lập
 
-Tái lập toàn diện nghiên cứu khoa học:
-> **"Hand-Washing Movement Recognition Based on Hand Skeleton Landmarks"**  
-> **Tác giả:** Maksims Ivanovs và Ilze Ivanova (University of Latvia)  
-> **Công bố tại:** Baltic DB&IS 2026, CEUR-WS Vol. 4211, trang 55–65.
+Điểm xuất phát cho nghiên cứu mới: bộ tái lập LSTM, GRU và 1D Temporal CNN
+của bài *Hand-Washing Movement Recognition Based on Hand Skeleton Landmarks*.
 
----
+## Kết quả đã xác nhận
 
-## 1. Giới thiệu bài toán & Mục tiêu
+Ngày 15/12/2026 đã có 15 lượt chạy hoàn tất: 3 cấu hình tác giả công bố × 5 seed,
+mỗi lượt 100 epoch. Chọn checkpoint theo validation macro-F1.
 
-Nhận dạng hành vi rửa tay theo chuẩn của Tổ chức Y tế Thế giới (WHO) đóng vai trò quyết định trong việc giảm thiểu nhiễm khuẩn bệnh viện (HAIs). Các phương pháp truyền thống xử lý trực tiếp toàn bộ ảnh RGB qua mạng tích chập thường bị nhiễu do bọt xà phòng, thay đổi ánh sáng, màu da và bồn rửa.
+| Mô hình | Test Accuracy (%) | Test Macro-F1 (%) |
+|---|---:|---:|
+| LSTM | 63,66 ± 0,80 | 63,04 ± 0,99 |
+| GRU | 70,46 ± 2,66 | 68,41 ± 2,55 |
+| CNN | 69,02 ± 0,42 | 68,84 ± 0,49 |
 
-Nghiên cứu này đề xuất chuyển đổi video RGB sang **chuỗi điểm khớp xương bàn tay (Skeleton Landmarks)** sử dụng **MediaPipe Hands**:
-- Trích xuất 21 điểm khớp 3D cho mỗi bàn tay ($2 \times 21 \times 3 = 126$ tọa độ mỗi khung hình).
-- Xử lý mất dấu (missing hand detection) bằng phương pháp nội suy tuyến tính theo thời gian (Linear Imputation).
-- Chuẩn hóa không gian: Centering theo cổ tay (`norm_loc`) hoặc kết hợp chuẩn hóa tỷ lệ (`norm_zoom`).
-- Xây dựng chuỗi cửa sổ trượt (sliding window) với độ dài $T \in \{15, 24, 30, 48\}$ khung hình và bước trượt $stride = 1$.
-- Phân loại thành **7 lớp động tác** (Class 0: Chuyển động khác; Class 1–6: 6 bước rửa tay chuẩn WHO).
-- So sánh 3 kiến trúc học sâu: **1D Temporal CNN**, **GRU**, và **LSTM**.
+Trung bình ± độ lệch chuẩn mẫu qua 5 seed huấn luyện trên cùng cách chia video.
+Kết quả gần bài báo nhưng chưa khớp hoàn toàn. Chưa chạy toàn bộ lưới 288 cấu hình.
+GRU và hai mô hình có nội suy được đánh giá trên các tập cửa sổ khác nhau.
 
----
+Xem [báo cáo baseline](docs/BASELINE_RESULTS.md),
+[bảng 15 lượt chạy](results_repro/all_runs.csv) và [bài gốc](docs/paper06.pdf).
 
-## 2. Kết quả công bố trong bài báo
-
-| Kiến trúc mô hình | Test Accuracy (%) | Test Macro F1-score (%) | Cấu hình tối ưu trong bài báo |
-| :--- | :---: | :---: | :--- |
-| **LSTM** | 65,9% | 65,7% | $T=30$, Raw landmarks, Imputation=True, Hidden=64, 2 layers |
-| **GRU** | 69,7% | 68,1% | $T=48$, Norm Zoom, Imputation=False, Hidden=128, 2 layers |
-| **1D Temporal CNN** | **70,3%** | **70,5%** | **$T=48$, Norm Loc, Imputation=True, Filters=64, Kernel=3, 2 layers** |
-
----
-
-## 3. Cấu trúc thư mục dự án
+## Cấu trúc đang dùng
 
 ```text
-handwashing_improve/
-├── artifacts/                    # Manifests phân chia và báo cáo trung gian
-├── checkpoints/                  # Trọng số checkpoint mô hình tốt nhất (best_model_temporal_cnn.pt)
-├── configs/                      # File cấu hình YAML cho các thực nghiệm
-├── data/                         # Thư mục dữ liệu (raw videos, npz landmarks, split metadata)
-│   ├── raw/                      # Video METC & tệp JSON gán nhãn
-│   ├── landmarks/                # Tọa độ điểm khớp (.npz) trích xuất bằng MediaPipe
-│   ├── processed/                # Dữ liệu chuỗi sau chuẩn hóa
-│   ├── split_info.json           # Phân chia 70% Train / 10% Val / 20% Test theo video
-│   └── README.md                 # Hướng dẫn chi tiết tải & tiền xử lý dữ liệu
-├── docs/                         # Tài liệu gốc & bài báo nghiên cứu (paper06.pdf)
-├── models/                       # Kết quả thực nghiệm mở rộng & reproduction summary
-├── results/                      # Báo cáo phân loại, ma trận nhầm lẫn và biểu đồ huấn luyện
-├── scripts/                      # Các scripts hỗ trợ chuẩn bị pipeline và thực nghiệm
-├── src/                          # Mã nguồn chính của dự án
-│   ├── __init__.py
-│   ├── download_dataset.py       # Tải dataset METC từ Zenodo (HTTP Range request & resume)
-│   ├── split_data.py             # Chia tập dữ liệu 70/10/20 ở cấp độ video
-│   ├── extract_landmarks.py      # Trích xuất MediaPipe Hands 3D landmarks
-│   ├── batch_extract.py          # Trích xuất song song nhiều luồng (multiprocessing)
-│   ├── features.py               # Tiền xử lý: Imputation, Chuẩn hóa vị trí/tỷ lệ, Bone vectors, Pairwise dists
-│   ├── dataset.py                # PyTorch Dataset cửa sổ trượt (sliding window T, stride 1)
-│   ├── models.py                 # Định nghĩa 1D Temporal CNN, GRU, LSTM theo chuẩn bài báo
-│   ├── train.py                  # Vòng lặp huấn luyện Adam, lr=1e-3, batch=256, val macro F1 checkpointing
-│   ├── evaluate.py               # Đánh giá trên tập kiểm thử (Test set), sinh classification report
-│   ├── visualize.py              # Vẽ loss/accuracy/F1 curve và confusion matrix
-│   └── pipeline.py               # Pipeline liên kết toàn bộ quy trình đầu-cuối
-├── tests/
-│   └── test_components.py        # Bộ unit test kiểm thử toàn diện các module
-├── config.py                     # Cấu hình tập trung siêu tham số & đường dẫn
-├── run_experiments.py            # CLI chạy thực nghiệm và so sánh kết quả
-├── requirements.txt              # Danh sách thư viện phụ thuộc chuẩn hóa
-└── README.md
+reproduction/               Mã baseline độc lập và 9 kiểm thử
+results_repro/              15 lượt chạy: cấu hình, lịch sử, checkpoint, dự đoán, metric
+data/raw/                  Video, nhãn và metadata METC gốc
+data/landmarks_repro/       Landmark của 212 video và manifest SHA-256
+data/split_info.json        Danh sách chia cố định 148 train / 21 val / 43 test
+data/hand_landmarker.task   Model MediaPipe dùng để trích xuất
+docs/                      Bài gốc, báo cáo baseline và biên bản bảo toàn dữ liệu
+run_python.bat             Chạy Python với các thư viện hiện có
+run_paper_reproduction.bat  Kiểm tra và chạy lại 15 lượt baseline, bỏ qua lượt đã xong
+_archive/                  Bản sao lưu mã, dữ liệu dẫn xuất và nghiên cứu cũ
 ```
 
----
+## Sử dụng trên máy hiện tại
 
-## 4. Cài đặt & Môi trường
+Trong PowerShell tại thư mục dự án:
 
-Khuyến nghị sử dụng Python 3.10 – 3.14:
-
-```bash
-# Tạo môi trường ảo
-python -m venv venv
-
-# Kích hoạt môi trường ảo:
-# Trên Windows PowerShell:
-.\venv\Scripts\Activate.ps1
-# Trên Linux / macOS:
-source venv/bin/activate
-
-# Cài đặt các thư viện phụ thuộc
-pip install -r requirements.txt
+```powershell
+.\run_python.bat -m pytest reproduction/tests -q
+.\run_python.bat -m reproduction.run_grid --stage paper-best --seeds 42 100 2026 7 1234 --dry-run
+.\run_python.bat -m reproduction.summarize
 ```
 
----
+Lệnh dry-run hiện phải báo `15 cấu hình, đã xong 15, còn 0`.
+Chạy `run_paper_reproduction.bat` để kiểm thử, kiểm tra cache trích xuất, chạy phần
+baseline còn thiếu và tổng hợp. Launcher này không tự khởi động quét 288 cấu hình.
 
-## 5. Hướng dẫn sử dụng
+Python 3.11 portable được giữ ở `.runtime/python311/`, dùng thư viện trong
+`.venv/Lib/site-packages/`. `run_python.bat` ưu tiên runtime này vì executable
+của `.venv` hiện còn trỏ tới bản Python đã mất. Trên máy có virtualenv hoạt động
+và không có `.runtime`, launcher dùng `.venv/Scripts/python.exe`.
 
-### 5.1 Tải bộ dữ liệu METC (DOI: 10.5281/zenodo.5808789)
-```bash
-# Tải tệp thống kê CSV và toàn bộ nhãn JSON của 212 video (nhẹ và nhanh)
-python src/download_dataset.py --only-annotations
+## Cài trên máy mới
 
-# Tải toàn bộ video archives (~2.02 GB) từ Zenodo
-python src/download_dataset.py --download-all
+Chuẩn bị Python 3.11, sau đó:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 5.2 Phân tách dữ liệu Train / Val / Test (70% / 10% / 20%)
-```bash
-python src/split_data.py
+Sao chép dữ liệu gốc, model MediaPipe, landmark và kết quả nếu cần từ máy này;
+các tệp lớn không được Git theo dõi. Xem [hướng dẫn dữ liệu](data/README.md)
+và [hướng dẫn mã baseline](reproduction/README.md).
+
+## Quy ước phát triển
+
+Python 3.11, UTF-8, thụt lề 4 dấu cách; Ruff định dạng tối đa 100 ký tự mỗi dòng.
+Git lưu văn bản với LF và launcher Windows với CRLF theo `.gitattributes`.
+
+```powershell
+.\run_python.bat -m pip install -r requirements-dev.txt
+.\run_python.bat -m ruff check .
+.\run_python.bat -m ruff format --check .
+.\run_python.bat -m pytest
 ```
 
-### 5.3 Trích xuất Landmarks hàng loạt bằng MediaPipe
-```bash
-python src/batch_extract.py --workers 4
-```
+Sửa định dạng bằng `ruff format .`. GitHub Actions chạy lint, kiểm tra định dạng
+và 9 kiểm thử trên Windows/Python 3.11 với PyTorch CPU; không cần video hoặc GPU
+cho bộ kiểm thử này. CI không huấn luyện lại hoặc đánh giá lại kết quả baseline.
 
-### 5.4 Chạy thử nghiệm mô hình tốt nhất (1D Temporal CNN)
-```bash
-# Chạy mô hình 1D Temporal CNN (cấu hình tối ưu: T=48, norm_loc, imputation)
-python run_experiments.py --model temporal_cnn --epochs 100
-```
+Git theo dõi mã nguồn, bài gốc, manifest và metric baseline JSON/CSV.
+Video, landmark NPZ, checkpoint, môi trường Python, logs và bản sao lưu chỉ lưu
+ở máy; cần sao chép riêng nếu muốn chạy lại huấn luyện trên máy mới.
 
-### 5.5 Chạy so sánh toàn bộ 3 kiến trúc (1D CNN vs GRU vs LSTM)
-```bash
-python run_experiments.py --model all --epochs 100
-```
+## Dọn dự án
 
-### 5.6 Chạy kiểm tra nhanh (Quick test với số epoch nhỏ hoặc tập con video)
-```bash
-python run_experiments.py --model temporal_cnn --epochs 5 --max-videos 10
-```
-
----
-
-## 6. Chạy Kiểm Thử (Unit Tests)
-
-Dự án bao gồm bộ test kiểm tra tự động kiến trúc mô hình, tính đúng đắn của phép nội suy imputation, chuẩn hóa không gian và cửa sổ trượt:
-
-```bash
-pytest tests/ -v
-```
-
----
-
-## 7. Giấy phép (License)
-
-Dự án được phân phối theo giấy phép [Apache 2.0](LICENSE).
+Mã cải tiến, bản thảo, báo cáo nghiên cứu cũ và cache tiền xử lý cũ đã được đưa
+ra khỏi cây mã nguồn đang dùng. Bản sao lưu:
+`_archive/before_baseline_cleanup_2026-12-15.zip`.
+ZIP chứa đường dẫn gốc và danh sách SHA-256 để có thể khôi phục khi cần.
+`docs/cleanup_record.json` ghi các đường dẫn đã dọn và hash của dữ liệu baseline
+được giữ nguyên. Lịch sử `.git` được giữ lại.

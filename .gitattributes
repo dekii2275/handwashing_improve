@@ -1,0 +1,13 @@
+# Use consistent text files across Windows and Linux checkouts.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Research artifacts are binary and must never have line endings converted.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.npz binary
+*.pt binary
+*.pth binary
+*.task binary
+*.zip binary

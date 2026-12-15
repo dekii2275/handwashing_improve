@@ -1,0 +1,28 @@
+{
+  "config": {
+    "epochs": 100,
+    "lr": 0.001,
+    "batch_size": 256,
+    "seed": 42,
+    "pooling": "avg",
+    "flags_as_features": false,
+    "arch": "cnn",
+    "feature": "norm_loc",
+    "impute": true,
+    "T": 48,
+    "filters": 64,
+    "kernel": 3,
+    "layers": 2
+  },
+  "run_id": "cnn_f64_k3_l2__norm_loc_imp_T48__s42",
+  "input_dim": 126,
+  "n_params": 41223,
+  "windows": {
+    "train": 145785,
+    "val": 20421,
+    "test": 41276
+  },
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "amp": false
+}

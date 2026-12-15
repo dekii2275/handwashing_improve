@@ -1,0 +1,27 @@
+{
+  "config": {
+    "epochs": 100,
+    "lr": 0.001,
+    "batch_size": 256,
+    "seed": 1234,
+    "pooling": "avg",
+    "flags_as_features": false,
+    "arch": "lstm",
+    "feature": "raw",
+    "impute": true,
+    "T": 30,
+    "hidden": 64,
+    "layers": 2
+  },
+  "run_id": "lstm_h64_l2__raw_imp_T30__s1234",
+  "input_dim": 126,
+  "n_params": 82887,
+  "windows": {
+    "train": 148413,
+    "val": 20799,
+    "test": 42050
+  },
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "amp": false
+}

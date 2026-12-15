@@ -1,0 +1,27 @@
+{
+  "config": {
+    "epochs": 100,
+    "lr": 0.001,
+    "batch_size": 256,
+    "seed": 42,
+    "pooling": "avg",
+    "flags_as_features": false,
+    "arch": "gru",
+    "feature": "norm_zoom",
+    "impute": false,
+    "T": 48,
+    "hidden": 128,
+    "layers": 2
+  },
+  "run_id": "gru_h128_l2__norm_zoom_noimp_T48__s42",
+  "input_dim": 126,
+  "n_params": 214791,
+  "windows": {
+    "train": 48130,
+    "val": 8155,
+    "test": 11427
+  },
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "amp": false
+}

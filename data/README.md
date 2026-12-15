@@ -1,23 +1,29 @@
-# Dataset Directory
+# Dữ liệu baseline
 
-Thư mục chứa dữ liệu của bài toán **Nhận dạng động tác rửa tay (Hand-Washing Recognition)**.
+Bộ dữ liệu METC, DOI `10.5281/zenodo.5808789`.
 
-## Hướng dẫn tải và chuẩn bị dữ liệu
+Các tài nguyên được giữ:
 
-Bộ dữ liệu METC (DOI: `10.5281/zenodo.5808789`):
-1. **Tải tệp metadata & toàn bộ nhãn JSON (nhẹ, nhanh):**
-   ```bash
-   python src/download_dataset.py --only-annotations
-   ```
-2. **Tải toàn bộ video raw từ Zenodo (~2.02 GB):**
-   ```bash
-   python src/download_dataset.py --download-all
-   ```
-3. **Phân chia tập dữ liệu (70% Train / 10% Val / 20% Test):**
-   ```bash
-   python src/split_data.py
-   ```
-4. **Trích xuất MediaPipe Hand Skeleton Landmarks:**
-   ```bash
-   python src/batch_extract.py --workers 4
-   ```
+- `raw/Interface_number_{1,2,3}/Videos/`: video gốc.
+- `raw/Interface_number_{1,2,3}/Annotations/Annotator_1/`: nhãn JSON theo khung.
+- `raw/statistics.csv`, `raw/summary.csv`: metadata gốc.
+- `split_info.json`: 212 video, chia cố định 148 train / 21 validation / 43 test,
+  seed chia tập 42. Không chia lại khi so với baseline hiện tại.
+- `hand_landmarker.task`: model MediaPipe đã dùng để trích xuất.
+- `landmarks_repro/*.npz`: tọa độ, cờ hiện diện, điểm tin cậy, nhãn, FPS.
+- `landmarks_repro/manifest.json`: thông số trích xuất và SHA-256 cho video,
+  nhãn, model và landmark. Cache hiện có đủ 212 video.
+
+Tái tạo cache từ video và nhãn đã có:
+
+```powershell
+.\run_python.bat -m reproduction.extract --workers 4
+```
+
+Lệnh mặc định bỏ qua video đã có cache và manifest. Muốn khảo sát cài đặt khác,
+dùng `--out` riêng để tránh trộn cache. Không cần tải lại dữ liệu trên máy này.
+Trên máy mới cần sao chép tài nguyên từ máy hiện tại hoặc chuẩn bị lại dữ liệu
+METC và model MediaPipe trước khi chạy trích xuất; các tệp lớn không nằm trong Git.
+
+Các thư mục landmark và dữ liệu tiền xử lý của thử nghiệm cũ đã được đưa vào
+`_archive/before_baseline_cleanup_2026-12-15.zip` rồi dọn khỏi cây dữ liệu đang dùng.
