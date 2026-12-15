@@ -28,3 +28,18 @@ jobs:
         run: python -m ruff format --check .
       - name: Test preprocessing and baseline architectures
         run: python -m pytest
+
+  wilor-python310:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Check WiLoR adapter syntax on Python 3.10
+        run: python -m compileall -q integrations/wilor
+      - name: Check dependency-free model management CLI
+        run: python integrations/wilor/manage.py --help

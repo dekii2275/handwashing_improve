@@ -11,3 +11,6 @@
 *.pth binary
 *.task binary
 *.zip binary
+*.pkl binary
+*.npy binary
+*.mp4 binary

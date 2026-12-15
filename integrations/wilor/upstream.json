@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/rolpotamias/WiLoR.git",
+  "commit": "fcb911312a38fa8badd30d9656a167485d61b8f9",
+  "source_directory": "third_party/WiLoR",
+  "upstream_python": "3.10",
+  "upstream_tested_torch": "2.0.0",
+  "upstream_tested_cuda": "11.7",
+  "asset_metadata_source": "https://huggingface.co/api/spaces/rolpotamias/WiLoR/tree/main/pretrained_models",
+  "assets": {
+    "detector": {
+      "path": "pretrained_models/detector.pt",
+      "url": "https://huggingface.co/spaces/rolpotamias/WiLoR/resolve/main/pretrained_models/detector.pt?download=true",
+      "bytes": 53582271,
+      "sha256": "5ef3df44e42d2db52d4ffe91f83a22ce9925e2acc9abebf453f2c5d22e380033"
+    },
+    "model": {
+      "path": "pretrained_models/wilor_final.ckpt",
+      "url": "https://huggingface.co/spaces/rolpotamias/WiLoR/resolve/main/pretrained_models/wilor_final.ckpt?download=true",
+      "bytes": 2564989533,
+      "sha256": "3e97aafc7dd08d883a4cc5a027df61fdb6fda6136dbd1319405413862ada6bb2"
+    }
+  },
+  "manual_asset": {
+    "path": "mano_data/MANO_RIGHT.pkl",
+    "registration_url": "https://mano.is.tue.mpg.de/",
+    "redistribute": false
+  }
+}

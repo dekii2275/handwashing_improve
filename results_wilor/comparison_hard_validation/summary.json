@@ -1,0 +1,56 @@
+{
+  "video_stem": "2021-08-12_13-45-31-66-2",
+  "split": "validation",
+  "frames": 601,
+  "fps": 16.0,
+  "selection_rule": "Lowest cached MediaPipe >=1-hand coverage among 21 validation videos",
+  "identical_frame_hashes": true,
+  "all_frames": {
+    "MediaPipe Hands": {
+      "frames": 601,
+      "zero_hands": 379,
+      "one_hand": 205,
+      "exactly_two_hands": 17,
+      "more_than_two": 0,
+      "at_least_one_pct": 36.938435940099836,
+      "at_least_two_pct": 2.828618968386023,
+      "mean_ms": 16.62834991686952,
+      "median_ms": 17.70840000244789
+    },
+    "WiLoR": {
+      "frames": 601,
+      "zero_hands": 65,
+      "one_hand": 370,
+      "exactly_two_hands": 156,
+      "more_than_two": 10,
+      "at_least_one_pct": 89.18469217970049,
+      "at_least_two_pct": 27.620632279534107,
+      "mean_ms": 163.94764891841936,
+      "median_ms": 140.99650000207475
+    }
+  },
+  "who_labeled_frames": {
+    "MediaPipe Hands": {
+      "frames": 303,
+      "zero_hands": 210,
+      "one_hand": 88,
+      "exactly_two_hands": 5,
+      "more_than_two": 0,
+      "at_least_one_pct": 30.693069306930692,
+      "at_least_two_pct": 1.65016501650165,
+      "mean_ms": 16.77635742578144,
+      "median_ms": 17.936699998244876
+    },
+    "WiLoR": {
+      "frames": 303,
+      "zero_hands": 6,
+      "one_hand": 220,
+      "exactly_two_hands": 73,
+      "more_than_two": 4,
+      "at_least_one_pct": 98.01980198019803,
+      "at_least_two_pct": 25.412541254125415,
+      "mean_ms": 169.62134059393082,
+      "median_ms": 141.54209999833256
+    }
+  }
+}

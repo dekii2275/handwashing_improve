@@ -68,9 +68,20 @@ Sao chép dữ liệu gốc, model MediaPipe, landmark và kết quả nếu c�
 các tệp lớn không được Git theo dõi. Xem [hướng dẫn dữ liệu](data/README.md)
 và [hướng dẫn mã baseline](reproduction/README.md).
 
+## Thử bộ trích xuất WiLoR
+
+Mã chính thức ở `third_party/WiLoR` dưới dạng Git submodule, cố định phiên bản.
+Xem [hướng dẫn chuẩn bị WiLoR](integrations/wilor/README.md) để tải trọng số,
+kiểm tra tài nguyên và chuẩn bị môi trường. Đã chạy suy luận thật trên ảnh mẫu
+và 8 khung video rửa tay; xem [báo cáo](integrations/wilor/SMOKE_TEST.md).
+Đã so sánh hai bộ trích xuất trên cùng 601 khung của một video validation khó;
+xem [kết quả và ảnh ghép](results_wilor/comparison_hard_validation/REPORT.md).
+Phần này tách khỏi baseline MediaPipe, chưa huấn luyện CNN với landmark WiLoR.
+
 ## Quy ước phát triển
 
-Python 3.11, UTF-8, thụt lề 4 dấu cách; Ruff định dạng tối đa 100 ký tự mỗi dòng.
+Baseline dùng Python 3.11; adapter WiLoR dùng Python 3.10. Mã UTF-8, thụt lề
+4 dấu cách; Ruff định dạng tối đa 100 ký tự mỗi dòng.
 Git lưu văn bản với LF và launcher Windows với CRLF theo `.gitattributes`.
 
 ```powershell
@@ -83,10 +94,16 @@ Git lưu văn bản với LF và launcher Windows với CRLF theo `.gitattribute
 Sửa định dạng bằng `ruff format .`. GitHub Actions chạy lint, kiểm tra định dạng
 và 9 kiểm thử trên Windows/Python 3.11 với PyTorch CPU; không cần video hoặc GPU
 cho bộ kiểm thử này. CI không huấn luyện lại hoặc đánh giá lại kết quả baseline.
+Một job riêng kiểm tra cú pháp adapter và CLI quản lý model trên Python 3.10,
+không tải trọng số hoặc yêu cầu MANO/GPU.
 
 Git theo dõi mã nguồn, bài gốc, manifest và metric baseline JSON/CSV.
+Phần WiLoR có mã tích hợp, submodule, báo cáo, ảnh và JSON kết quả so sánh.
 Video, landmark NPZ, checkpoint, môi trường Python, logs và bản sao lưu chỉ lưu
 ở máy; cần sao chép riêng nếu muốn chạy lại huấn luyện trên máy mới.
+Các bản PDF tải thêm trong `paper/` lưu cục bộ; [đường dẫn bài báo](paper/README.md)
+được lưu trong repo. Khi clone repo để chạy WiLoR, dùng
+`git submodule update --init --recursive` để lấy đúng mã nguồn đã cố định.
 
 ## Dọn dự án
 

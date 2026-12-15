@@ -1,0 +1,27 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<title>MediaPipe / WiLoR — video khó</title><style>
+body{font:16px system-ui;background:#f4f6f8;color:#183047;margin:24px auto;max-width:1300px}
+video,img{width:100%;background:white;border-radius:8px} table{border-collapse:collapse;width:100%;background:white}
+td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}button{padding:8px 16px;margin:8px}
+p{line-height:1.6} a{color:#175bb4}
+</style><h1>MediaPipe và WiLoR trên cùng video khó</h1><p>2021-08-12_13-45-31-66-2
+ · validation · 601 khung · 16 FPS gốc.
+Trái: MediaPipe CPU/VIDEO. Phải: WiLoR GPU/FP32. Xanh dương: tay trái; xanh lá: tay phải.</p>
+<video id="v" src="comparison.mp4" controls preload="metadata" poster="contact_sheet.jpg"></video>
+<div><button onclick="step(-1)">← 1 khung</button><button onclick="step(1)">1 khung →</button>
+<button onclick="v.playbackRate=.25">0,25×</button><button onclick="v.playbackRate=1">1×</button></div>
+<p>Video được dựng offline và phát theo tốc độ video gốc; đây không phải tốc độ suy luận thời gian thực.
+Không nội suy hoặc làm mượt. Dấu * ở MediaPipe: sửa slot trái/phải khi hai detection trùng nhãn.</p>
+<table><tr><th>Bộ trích xuất</th><th>0 tay</th><th>1 tay</th><th>2 tay</th><th>&gt;2 tay</th>
+<th>Khung có ≥1 detection</th><th>TB suy luận/khung</th></tr><tr><td>MediaPipe Hands</td><td>379</td><td>205</td><td>17</td><td>0</td><td>36.9%</td><td>16.6 ms</td></tr><tr><td>WiLoR</td><td>65</td><td>370</td><td>156</td><td>10</td><td>89.2%</td><td>163.9 ms</td></tr></table>
+<p>Video được chọn vì MediaPipe mất dấu nhiều trong cache baseline, không phải mẫu đại diện ngẫu nhiên.
+Số detection không phải độ chính xác khớp. Hai model dùng ngưỡng mặc định khác nhau và phần cứng khác nhau;
+điểm handedness của MediaPipe không tương đương điểm detector WiLoR.</p>
+<p><a href="summary.json">Thống kê JSON</a> · <a href="mediapipe.json">MediaPipe raw</a> ·
+<a href="wilor.json">WiLoR raw</a> · <a href="comparison.mp4">Video H.264</a></p>
+<img src="hand_count_timeline.png" alt="Số detection qua thời gian">
+<h2>6 thời điểm cách đều trong khoảng có nhãn động tác WHO</h2>
+<p>Các thời điểm được lấy theo thời gian, không chọn theo model nào thắng.</p>
+<img src="contact_sheet.jpg" alt="Các khung so sánh">
+<script>const v=document.getElementById('v');function step(n){v.pause();v.currentTime=Math.max(0,v.currentTime+n/16.0);}</script>
+</html>

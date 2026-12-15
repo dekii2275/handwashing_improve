@@ -1,5 +1,6 @@
 # Local Python environments and tooling
 .venv/
+.venv-wilor/
 .runtime/
 venv/
 __pycache__/
@@ -22,18 +23,24 @@ htmlcov/
 *.npz
 *.parquet
 *.task
+*.pkl
+*.part
 
 # Model weights; keep baseline JSON/CSV evidence visible to Git
 *.pt
 *.pth
 *.ckpt
 *.onnx
+*.mp4
 
 # Recovery archive, temporary work and logs
 /_archive/
 /scratch/
 *.log
 /logs/
+
+# Downloaded paper copies; keep citations and download links in Git.
+/paper/*.pdf
 
 # OS files
 .DS_Store
