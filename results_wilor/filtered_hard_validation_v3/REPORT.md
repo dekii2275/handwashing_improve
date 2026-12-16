@@ -1,5 +1,10 @@
 # Bộ lọc hai tay WiLoR — 2021-08-12_13-45-31-66-2
 
+> **Bản cũ đã được thay thế:** v3 bỏ qua khung có hai detection cùng nhãn.
+> Bản v4 giữ confidence cao nhất cho mỗi nhãn Left/Right, kể cả khung chỉ có hai detection.
+> Xem [báo cáo v4](../filtered_hard_validation_v4/REPORT.md) và
+> [video/ảnh v4](../filtered_hard_validation_v4/index.html).
+
 Đã xử lý 601 khung từ kết quả lưu; không chạy lại WiLoR.
 **Chỉ lọc các khung ban đầu có hơn 2 detection. Khung có 0–2 detection giữ nguyên.**
 Thời gian lọc: 2.051 giây, 3.413 ms/khung (chưa gồm render).

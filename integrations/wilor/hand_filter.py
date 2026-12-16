@@ -1,6 +1,6 @@
-"""Filter only overflowing WiLoR frames (>2 detections); preserve other frames.
+"""Keep the highest-confidence detection per side; deduplicate overflow geometry.
 
-Tracking runs internally to inform selection on overflowing frames. Public hands
+Tracking runs internally to provide temporal slot metadata. Public hands
 always retain their original detector labels, order, scores and coordinates.
 Estimated slot identities are separate metadata, not verified anatomical labels.
 """
@@ -103,12 +103,15 @@ def duplicate_reason(a, b, metrics, config):
     return None
 
 
-def suppress_duplicates(hands, config=None):
+def suppress_duplicates(hands, config=None, *, unique_sides=False, geometry=True):
     """Confidence-ordered suppression, independent of detector Left/Right classes.
 
     Compare to retained detections only: a suppressed intermediate detection must
     not transitively suppress another physical hand. Return source indices and
     auditable reasons. Invalid detections are explicitly rejected.
+    With unique_sides=True, choose the highest score per detector side before
+    geometry suppression; input order breaks score ties. geometry=False skips
+    spatial suppression while retaining the optional per-side selection.
     """
     config = config or FilterConfig()
     valid, rejected = [], []
@@ -121,9 +124,32 @@ def suppress_duplicates(hands, config=None):
             )
         else:
             valid.append(index)
+    ordered = sorted(valid, key=lambda i: (-hands[i]["detector_score"], i))
+    if unique_sides:
+        winners, candidates = {}, []
+        for index in ordered:
+            side = hands[index]["side"]
+            if side in winners:
+                winner = winners[side]
+                rejected.append(
+                    {
+                        "source_index": index,
+                        "reason": "duplicate",
+                        "rule": "same_side_lower_confidence",
+                        "kept_source_index": winner,
+                        "detector_score": float(hands[index]["detector_score"]),
+                        "kept_detector_score": float(hands[winner]["detector_score"]),
+                    }
+                )
+            else:
+                winners[side] = index
+                candidates.append(index)
+        ordered = candidates
     kept = []
-    for index in sorted(valid, key=lambda i: (-hands[i]["detector_score"], i)):
+    for index in ordered:
         for winner in kept:
+            if not geometry:
+                continue
             metrics = pair_metrics(hands[winner], hands[index])
             reason = duplicate_reason(hands[winner], hands[index], metrics, config)
             if reason:
@@ -154,9 +180,10 @@ class TwoHandFilter:
     """Create one instance per video. Call update for consecutive source frames.
 
     No future frames, interpolation, pose smoothing, or left-to-right image sort.
-    Frames with <=2 detections pass through without suppression or relabeling.
-    Tracking metadata never removes their detections. Even two same-side labels
-    are preserved; slot_side is only a separate estimate for temporal matching.
+    Repeated detector labels keep only their highest-confidence detection, with
+    input order breaking ties. Geometry suppression additionally runs on >2-hand
+    frames. Empty, single-hand and Left+Right frames pass through unchanged.
+    slot_side is separate metadata for temporal matching, not a detector relabel.
     """
 
     def __init__(self, fps, config=None):
@@ -216,9 +243,9 @@ class TwoHandFilter:
             raise ValueError(
                 "Pass consecutive frames, including empty frames; reset for a new video"
             )
-        filter_applied = len(hands) > 2
-        if not filter_applied:
-            # Malformed input is an error, not permission to prune a 0–2-hand frame.
+        overflow = len(hands) > 2
+        if not overflow:
+            # Malformed small-frame input remains an explicit error.
             for hand in hands:
                 _geometry(hand)
         self.last_frame = int(frame)
@@ -226,11 +253,10 @@ class TwoHandFilter:
             # Number of intervening absent frames (a detection may return now).
             if track and (frame - track.frame - 1) / self.fps > self.config.max_missing_seconds:
                 self.tracks[slot] = None
-        kept, rejected = (
-            suppress_duplicates(hands, self.config)
-            if filter_applied
-            else (list(range(len(hands))), [])
+        kept, rejected = suppress_duplicates(
+            hands, self.config, unique_sides=True, geometry=overflow
         )
+        filter_applied = overflow or bool(rejected)
         geometry_costs = {
             (slot, i): self._cost(slot, hands[i], frame) for slot in range(2) for i in kept
         }

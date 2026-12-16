@@ -54,7 +54,7 @@ def panel(frame, record, index, fps, filtered=False):
     image = frame.copy()
     header = np.full((156, frame.shape[1], 3), 248, np.uint8)
     title = (
-        ("AFTER: filter >2" if record["filter_applied"] else "AFTER: UNCHANGED (0-2)")
+        ("AFTER: duplicate filter" if record["filter_applied"] else "AFTER: UNCHANGED")
         if filtered
         else "BEFORE: raw WiLoR"
     )
@@ -170,7 +170,7 @@ def render(out, plan, raw, records, example_frames):
                         [cv2.IMWRITE_JPEG_QUALITY, 95],
                     ):
                         raise OSError("Could not save audit image")
-                if len(raw["frames"][index]["hands"]) > 2:
+                if record["filter_applied"]:
                     tiles.append(cv2.resize(combined, (768, height * 768 // width)))
             encoder.stdin.close()
             error = encoder.stderr.read().decode(errors="replace")
@@ -235,8 +235,16 @@ def main():
         ids = result["source_indices"]
         assert len(ids) == len(set(ids)) <= 2
         assert result["hands"] == [original["hands"][i] for i in ids]
-        if len(original["hands"]) <= 2:
+        sides = [h["side"] for h in original["hands"]]
+        assert len({h["side"] for h in result["hands"]}) == len(ids)
+        if len(original["hands"]) <= 2 and len(set(sides)) == len(sides):
             assert result["hands"] == original["hands"] and not result["rejected"]
+        for rejection in result["rejected"]:
+            if rejection.get("rule") == "same_side_lower_confidence":
+                loser = original["hands"][rejection["source_index"]]
+                winner = original["hands"][rejection["kept_source_index"]]
+                assert loser["side"] == winner["side"]
+                assert loser["detector_score"] <= winner["detector_score"]
     duplicates = [r for frame in records for r in frame["rejected"] if r["reason"] == "duplicate"]
     extra_frames = [r["frame"] for r in records if r["raw_count"] > 2]
     collisions = [
@@ -253,7 +261,7 @@ def main():
     preserved_examples = [
         i for i in (78, 90, 107, 157, 493) if i < len(records) and not records[i]["filter_applied"]
     ]
-    review_frames = sorted(set(extra_frames + ambiguous_frames + preserved_examples))
+    review_frames = sorted(set(suppressed_frames + ambiguous_frames + preserved_examples))
     summary = {
         "video_stem": plan["video_stem"],
         "frames": len(records),
@@ -262,7 +270,7 @@ def main():
         "mean_filter_ms": 1000 * elapsed / len(records),
         "raw_detections": sum(r["raw_count"] for r in records),
         "selected_detections": sum(len(r["hands"]) for r in records),
-        "selection_policy": "only_frames_with_more_than_two_detections",
+        "selection_policy": "highest_confidence_per_side_then_geometry_on_overflow",
         "passthrough_frames": sum(not r["filter_applied"] for r in records),
         "passthrough_frames_verified_unchanged": sum(
             not r["filter_applied"] and r["hands"] == raw["frames"][r["frame"]]["hands"]
@@ -298,6 +306,9 @@ def main():
         "track_generations": tracker.next_track_id,
         "extra_detection_frames": extra_frames,
         "same_side_pair_frames": collisions,
+        "filtered_frames_with_repeated_side": sum(
+            len({h["side"] for h in r["hands"]}) != len(r["hands"]) for r in records
+        ),
         "suppressed_frames": suppressed_frames,
         "ambiguous_frames": ambiguous_frames,
         "review_frames": review_frames,
@@ -356,28 +367,36 @@ def main():
         summary["render_verification"] = render(args.out, plan, raw, records, review_frames)
     write_json(args.out / "summary.json", summary)
     rows = []
-    for i in extra_frames:
+    for i in suppressed_frames:
         r = records[i]
         selected = ", ".join(
-            f"#{i + 1} ({h['side']})" for i, h in zip(r["source_indices"], r["hands"])
+            f"#{i + 1} ({h['side']}, {h['detector_score']:.4f})"
+            for i, h in zip(r["source_indices"], r["hands"])
         )
-        dropped = ", ".join(f"#{d['source_index'] + 1}: {d['reason']}" for d in r["rejected"])
+        dropped = ", ".join(
+            f"#{d['source_index'] + 1} ({raw['frames'][i]['hands'][d['source_index']]['detector_score']:.4f}): "
+            f"{d.get('rule', d['reason'])}"
+            for d in r["rejected"]
+        )
         rows.append(f"| {i} | {r['raw_count']} | {selected or 'missing'} | {dropped} |")
     report = (
         f"""# Bộ lọc hai tay WiLoR — {plan["video_stem"]}
 
 Đã xử lý {len(records)} khung từ kết quả lưu; không chạy lại WiLoR.
-**Chỉ lọc các khung ban đầu có hơn 2 detection. Khung có 0–2 detection giữ nguyên.**
+**Mỗi nhãn Left/Right chỉ giữ detection có confidence cao nhất, kể cả khung chỉ có 2 detection.**
+Nếu confidence bằng nhau, giữ detection xuất hiện trước trong đầu ra gốc.
+Khung 0–1 detection hoặc 2 detection khác nhãn giữ nguyên. Chỉ khung >2 dùng thêm lọc trùng hình học.
 Thời gian lọc: {elapsed:.3f} giây, {summary["mean_filter_ms"]:.3f} ms/khung (chưa gồm render).
 
-- Đã xác minh {summary["passthrough_frames_verified_unchanged"]}/{summary["passthrough_frames"]} khung có 0–2 detection giữ nguyên toàn bộ detection, thứ tự, nhãn và tọa độ.
+- Đã xác minh {summary["passthrough_frames_verified_unchanged"]}/{summary["passthrough_frames"]} khung không cần lọc giữ nguyên toàn bộ detection, thứ tự, nhãn và tọa độ.
+- Đã xử lý {len(collisions)} khung có đúng 2 detection cùng nhãn; sau lọc không còn khung trùng nhãn.
 - Detection gốc: {summary["raw_detections"]}; được chọn: {summary["selected_detections"]}.
 - Loại trùng: {len(duplicates)}; không gán được: {summary["unassigned_detections"]}.
 - Số khung sau lọc: 0 tay = {summary["filtered_hand_count"]["0"]}, 1 tay = {summary["filtered_hand_count"]["1"]}, 2 tay = {summary["filtered_hand_count"]["2"]}.
-- Không đổi nhãn detector. Tracking chỉ cung cấp thông tin để chọn trên khung >2.
-- Gán slot nội bộ có biên chi phí thấp, riêng khung >2: {summary["ambiguous_slot_assignments"]}.
+- Không đổi nhãn detector. Tracking chỉ tạo metadata, không thay quyết định giữ confidence cao nhất mỗi nhãn.
+- Gán slot nội bộ có biên chi phí thấp, riêng các khung được lọc: {summary["ambiguous_slot_assignments"]}.
 
-## Những khung ban đầu có hơn hai detection
+## Những khung được lọc (gồm hai detection cùng nhãn)
 
 | Khung (từ 0) | Trước | Giữ (ID detection gốc từ 1) | Loại |
 |---|---:|---|---|
@@ -389,14 +408,16 @@ Thời gian lọc: {elapsed:.3f} giây, {summary["mean_filter_ms"]:.3f} ms/khung
 
 Giữ nguyên bbox, điểm detector và toàn bộ tọa độ của detection được chọn.
 `hands` giữ nguyên từng dict detection gốc và thứ tự; `source_indices` chỉ vị trí gốc từ 0.
-`side` luôn là nhãn detector gốc, kể cả khi hai detection cùng nhãn.
+`side` luôn là nhãn detector gốc. Mỗi nhãn xuất hiện tối đa một lần sau lọc.
 `slots` là metadata tracking riêng: `slot_side` là ước lượng, không sửa `hands`.
 Số # trong ảnh/CSV bắt đầu từ 1. Track ID đổi khi khởi tạo lại.
 Slot thiếu là null với presence=0, không sao chép tay kia hoặc xuất khớp dự đoán.
 Mỗi video cần một tracker mới. Tham số không sử dụng nhãn động tác hoặc test set.
 
-Chỉ với khung >2, đây là bộ lọc heuristic: hai tay thật che nhau vẫn có nguy cơ
-bị gộp; khớp WiLoR sai có thể làm sót trùng hoặc sai danh tính. Nhánh hộp gần trùng
+Quy tắc mỗi nhãn giữ một detection dựa trên nhãn detector: nếu hai tay thật bị gán
+cùng nhãn, detection có confidence thấp hơn vẫn bị loại. Đây không phải xác nhận
+hai detection thuộc cùng một tay vật lý. Riêng khung >2 dùng thêm lọc hình học:
+hai tay thật che nhau có nguy cơ bị gộp; khớp WiLoR sai có thể làm sót trùng hoặc sai danh tính. Nhánh hộp gần trùng
 khác nhãn có lý do riêng trong JSON để rà soát. `identity_ambiguous` phản ánh biên quyết định thấp,
 không phải xác suất đã hiệu chuẩn. Slot trái/phải ban đầu dựa vào detector, chưa có
 ground truth xác nhận danh tính giải phẫu. Số tay giảm về ≤2 không chứng minh chọn đúng.
@@ -409,7 +430,7 @@ Xem index.html, comparison.mp4, contact_sheet.jpg, filtered.json và decisions.c
     )
     (args.out / "REPORT.md").write_text(report, "utf-8")
     if not args.no_render:
-        buttons = " ".join(f'<button onclick="jump({i})">{i}</button>' for i in extra_frames)
+        buttons = " ".join(f'<button onclick="jump({i})">{i}</button>' for i in suppressed_frames)
         examples = "".join(
             f"<details><summary>Khung {i} · {i / plan['fps']:.4f}s</summary>"
             f'<a href="frame_{i:06d}.jpg"><img src="frame_{i:06d}.jpg"></a></details>'
@@ -420,22 +441,25 @@ Xem index.html, comparison.mp4, contact_sheet.jpg, filtered.json và decisions.c
 body{{font:16px system-ui;background:#f4f6f8;color:#203047;max-width:1320px;margin:24px auto;padding:0 16px}}
 video,img{{width:100%;border-radius:8px;background:white}}button,summary{{padding:10px;cursor:pointer}}
 p{{line-height:1.6}}details{{margin:14px 0}}a{{color:#1760a8}}</style>
-<h1>WiLoR: chỉ lọc khung có hơn 2 detection</h1><p>{html.escape(plan["video_stem"])} · {len(records)} khung · {plan["fps"]:g} FPS.
+<h1>WiLoR: giữ confidence cao nhất cho mỗi nhãn tay</h1><p>{html.escape(plan["video_stem"])} · {len(records)} khung · {plan["fps"]:g} FPS.
 Trái: detection gốc. Phải: sau lọc. Hai bên dùng cùng màu và ID cho cùng detection.
-Khung có 0–2 detection giữ nguyên toàn bộ, kể cả nhãn trái/phải và thứ tự.
-Tracking chỉ cung cấp thông tin nội bộ để chọn khi khung có hơn 2 detection.</p>
+Nếu nhiều detection cùng nhãn Left hoặc Right, chỉ giữ detection có confidence cao nhất;
+bằng điểm thì giữ detection xuất hiện trước. Áp dụng cả khung có đúng 2 detection cùng nhãn.
+Khung 0–1 detection hoặc một Left và một Right giữ nguyên. Chỉ khung >2 dùng thêm lọc hình học.
+Tracking chỉ cung cấp metadata, không đổi nhãn hoặc confidence của detection được giữ.</p>
 <video id="v" src="comparison.mp4" controls preload="metadata"></video>
 <p><button onclick="step(-1)">← 1 khung</button><button onclick="step(1)">1 khung →</button>
 <button onclick="v.playbackRate=.25">0,25×</button><button onclick="v.playbackRate=1">1×</button>
-<span id="position"></span></p><p>Đến khung có hơn hai detection: {buttons}</p>
+<span id="position"></span></p><p>Đến khung được lọc: {buttons}</p>
 <p>Lọc bỏ {len(duplicates)} detection theo tiêu chí trùng; {summary["unassigned_detections"]} detection không được gán slot.
-Đã kiểm tra {summary["passthrough_frames_verified_unchanged"]}/{summary["passthrough_frames"]} khung 0–2 detection giữ nguyên.
+Đã xử lý {len(collisions)} khung có đúng 2 detection cùng nhãn.
+Đã kiểm tra {summary["passthrough_frames_verified_unchanged"]}/{summary["passthrough_frames"]} khung không cần lọc giữ nguyên.
 Mức giảm detection không phải độ chính xác: cần kiểm tra các ca tay che nhau.
 Video dựng offline theo FPS gốc. Đã xác minh hash pixel của đủ {len(records)} khung.</p>
 <p><a href="REPORT.md">Báo cáo</a> · <a href="summary.json">Thống kê</a> ·
 <a href="filtered.json">Kết quả và lý do loại</a> · <a href="decisions.csv">CSV từng khung</a></p>
-<h2>Các khung 3–4 detection</h2><img src="contact_sheet.jpg">
-<h2>Khung được lọc và các ví dụ 2 detection được giữ nguyên (78, 90, 107, 157, 493)</h2>{examples}
+<h2>Các khung được lọc</h2><img src="contact_sheet.jpg">
+<h2>Chi tiết các khung được lọc và ví dụ được giữ nguyên</h2>{examples}
 <script>const v=document.getElementById('v');const fps={plan["fps"]};
 function jump(i){{v.pause();v.currentTime=(i+.05)/fps}}
 function step(n){{jump(Math.max(0,Math.min({len(records) - 1},Math.round(v.currentTime*fps)+n)))}}

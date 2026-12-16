@@ -45,7 +45,7 @@ jobs:
         run: python integrations/wilor/manage.py --help
       - name: Install CPU-only hand filter test dependencies
         run: python -m pip install pytest==9.2.0 numpy==1.23.5
-      - name: Test overflow-only filtering on Python 3.10
+      - name: Test WiLoR hand filtering on Python 3.10
         run: python -m pytest integrations/wilor/tests -q
       - name: Check saved detection filtering CLI
         run: python -m integrations.wilor.filter_saved --help

@@ -1,0 +1,76 @@
+{
+  "video_stem": "2021-08-12_13-45-31-66-2",
+  "frames": 601,
+  "fps": 16.0,
+  "identical_input_frame_hashes": true,
+  "methods": [
+    {
+      "method": "MediaPipe",
+      "frames_by_detection_count": {
+        "0": 379,
+        "1": 205,
+        "2": 17,
+        ">2": 0
+      },
+      "at_least_one_frames": 222,
+      "at_least_one_pct": 36.938435940099836
+    },
+    {
+      "method": "WiLoR gốc",
+      "frames_by_detection_count": {
+        "0": 65,
+        "1": 370,
+        "2": 156,
+        ">2": 10
+      },
+      "at_least_one_frames": 536,
+      "at_least_one_pct": 89.18469217970049
+    },
+    {
+      "method": "WiLoR sau lọc v4",
+      "frames_by_detection_count": {
+        "0": 65,
+        "1": 396,
+        "2": 140,
+        ">2": 0
+      },
+      "at_least_one_frames": 536,
+      "at_least_one_pct": 89.18469217970049
+    }
+  ],
+  "changed_frames": [
+    59,
+    107,
+    166,
+    177,
+    211,
+    264,
+    298,
+    301,
+    304,
+    312,
+    316,
+    320,
+    323,
+    327,
+    331,
+    332,
+    333,
+    346,
+    428,
+    434,
+    444,
+    453,
+    511,
+    531,
+    534,
+    535,
+    538,
+    539,
+    540,
+    545,
+    546,
+    547,
+    565
+  ]
+}

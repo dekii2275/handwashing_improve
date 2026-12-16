@@ -33,7 +33,7 @@ htmlcov/
 *.onnx
 *.mp4
 
-# Local exploratory views superseded by the overflow-only v3 report.
+# Local exploratory views superseded by the current hand-filter report.
 /results_wilor/filtered_hard_validation_v2/
 /results_wilor/comparison_hard_validation/three_hand_examples/
 

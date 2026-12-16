@@ -88,13 +88,30 @@ def test_missing_slot_never_filled_by_prediction_or_copy():
     assert tracker.update(2, [])["slots"] == [None, None]
 
 
-def test_two_same_side_at_start_preserved_with_original_labels():
-    detections = [hand(), hand(200)]
+@pytest.mark.parametrize("side", ["Left", "Right"])
+@pytest.mark.parametrize("scores,winner", [([0.3, 0.9], 1), ([0.9, 0.3], 0), ([0.8, 0.8], 0)])
+def test_two_same_side_keep_highest_confidence_even_with_distinct_geometry(side, scores, winner):
+    detections = [hand(side=side, score=scores[0]), hand(200, side, scores[1])]
+    original = deepcopy(detections)
     result = TwoHandFilter(16).update(0, detections)
-    assert result["hands"] == detections
-    assert result["presence"] == [1, 1]
-    assert result["rejected"] == []
-    assert not result["filter_applied"]
+    assert result["hands"] == [detections[winner]]
+    assert result["source_indices"] == [winner]
+    assert sum(result["presence"]) == 1
+    assert result["filter_applied"]
+    rejection = result["rejected"][0]
+    assert rejection["source_index"] == 1 - winner
+    assert rejection["kept_source_index"] == winner
+    assert rejection["rule"] == "same_side_lower_confidence"
+    assert detections == original
+
+
+def test_tracking_cannot_prefer_lower_confidence_same_side_detection():
+    tracker = TwoHandFilter(16)
+    tracker.update(0, [hand()])
+    detections = [hand(score=0.7), hand(2000, score=0.9), hand(4000, "Right", 0.2)]
+    result = tracker.update(1, detections)
+    assert result["source_indices"] == [1, 2]
+    assert result["hands"] == detections[1:]
 
 
 def test_track_reacquisition_and_timeout():
@@ -145,7 +162,7 @@ def test_recorded_304_duplicate_without_discarding_real_other_hand():
     assert any(r["source_index"] == 1 and r["reason"] == "duplicate" for r in result["rejected"])
 
 
-def test_recorded_sequence_filters_only_overflow_and_preserves_all_other_frames():
+def test_recorded_sequence_removes_same_side_pairs_and_preserves_other_small_frames():
     source = (
         Path(__file__).resolve().parents[3] / "results_wilor/comparison_hard_validation/wilor.json"
     )
@@ -155,23 +172,27 @@ def test_recorded_sequence_filters_only_overflow_and_preserves_all_other_frames(
     tracker = TwoHandFilter(16)
     results = [tracker.update(r["frame"], r["hands"]) for r in raw]
     assert results[304]["source_indices"] == [0, 2]
-    assert sum(r["filter_applied"] for r in results) == 10
+    assert sum(r["filter_applied"] for r in results) == 33
     for original, result in zip(raw, results):
         sources = result["source_indices"]
         assert len(sources) == len(set(sources)) <= 2
         assert result["presence"] == [int(h is not None) for h in result["slots"]]
         assert len(sources) + len(result["rejected"]) == len(original["hands"])
         assert result["hands"] == [original["hands"][i] for i in sources]
-        if len(original["hands"]) <= 2:
+        assert len({h["side"] for h in result["hands"]}) == len(sources)
+        same_side = len({h["side"] for h in original["hands"]}) < len(original["hands"])
+        if len(original["hands"]) <= 2 and not same_side:
             assert result["hands"] == original["hands"]
             assert not result["filter_applied"] and result["rejected"] == []
+        elif len(original["hands"]) == 2:
+            winner = max(range(2), key=lambda i: original["hands"][i]["detector_score"])
+            assert sources == [winner]
+            assert result["rejected"][0]["rule"] == "same_side_lower_confidence"
     assert results[78]["hands"] == raw[78]["hands"]  # User-reported two-hand case.
 
 
-@pytest.mark.parametrize(
-    "detections", [[], [hand()], [hand(), hand(1, "Right")], [hand(side="Right"), hand(1, "Right")]]
-)
-def test_passthrough_even_when_two_hands_match_duplicate_geometry(detections):
+@pytest.mark.parametrize("detections", [[], [hand()], [hand(), hand(1, "Right")]])
+def test_passthrough_unique_sides_even_when_two_hands_match_duplicate_geometry(detections):
     tracker = TwoHandFilter(16)
     tracker.update(0, [hand(200), hand(400, "Right")])
     result = tracker.update(1, detections)
