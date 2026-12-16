@@ -78,6 +78,16 @@ và 8 khung video rửa tay; xem [báo cáo](integrations/wilor/SMOKE_TEST.md).
 xem [kết quả và ảnh ghép](results_wilor/comparison_hard_validation/REPORT.md).
 Phần này tách khỏi baseline MediaPipe, chưa huấn luyện CNN với landmark WiLoR.
 
+Đã bổ sung bộ lọc **chỉ xử lý khung có hơn 2 detection**; khung có 0–2 detection
+giữ nguyên số tay, thứ tự, nhãn, confidence và tọa độ. Tracking chỉ cung cấp
+metadata để chọn tay ở khung >2. Trên video 601 khung, đã xác minh 591 khung
+được giữ nguyên và chỉ 10 khung được lọc (loại 12 detection).
+Xem [báo cáo v3](results_wilor/filtered_hard_validation_v3/REPORT.md),
+[ảnh trước/sau](results_wilor/filtered_hard_validation_v3/contact_sheet.jpg)
+và [hướng dẫn chạy bộ lọc](integrations/wilor/README.md#chỉ-lọc-khung-có-hơn-hai-detection).
+Ảnh, JSON và CSV được lưu trên GitHub; MP4 chỉ lưu ở máy và có thể dựng lại từ
+video gốc theo hướng dẫn. Các bản thử nghiệm cũ được giữ cục bộ.
+
 ## Quy ước phát triển
 
 Baseline dùng Python 3.11; adapter WiLoR dùng Python 3.10. Mã UTF-8, thụt lề
@@ -92,10 +102,10 @@ Git lưu văn bản với LF và launcher Windows với CRLF theo `.gitattribute
 ```
 
 Sửa định dạng bằng `ruff format .`. GitHub Actions chạy lint, kiểm tra định dạng
-và 9 kiểm thử trên Windows/Python 3.11 với PyTorch CPU; không cần video hoặc GPU
+và 27 kiểm thử trên Windows/Python 3.11 với PyTorch CPU; không cần video hoặc GPU
 cho bộ kiểm thử này. CI không huấn luyện lại hoặc đánh giá lại kết quả baseline.
-Một job riêng kiểm tra cú pháp adapter và CLI quản lý model trên Python 3.10,
-không tải trọng số hoặc yêu cầu MANO/GPU.
+Một job riêng kiểm tra cú pháp adapter, các CLI và 18 ca kiểm thử bộ lọc trên
+Python 3.10 với NumPy 1.23.5; không tải trọng số hoặc yêu cầu MANO/GPU.
 
 Git theo dõi mã nguồn, bài gốc, manifest và metric baseline JSON/CSV.
 Phần WiLoR có mã tích hợp, submodule, báo cáo, ảnh và JSON kết quả so sánh.

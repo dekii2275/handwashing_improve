@@ -69,10 +69,83 @@ Lượt mặc định dùng model đầy đủ, FP32, batch 1, threshold 0,3; kh
 FP16/layer dropping hoặc `torch.compile`. Thời gian trong JSON được đồng bộ
 CUDA, gồm detector và tái dựng; thời gian nạp model được ghi riêng.
 
-Đây là adapter kiểm tra suy luận, chưa phải bộ tạo cache cho CNN. Các detection
-trùng hoặc nhầm phía vẫn được giữ nguyên để phân tích; chưa có tracking hoặc
-chọn hai slot cố định. Cần xử lý các bước đó và thống nhất hệ tọa độ trước khi
-so sánh kết quả phân loại với baseline MediaPipe.
+`infer.py` là adapter kiểm tra suy luận, chưa phải bộ tạo cache cho CNN. Đầu ra
+thô giữ nguyên detection trùng hoặc nhầm phía để phân tích. Bộ lọc và tracking
+hai slot nằm riêng trong `hand_filter.py`, không sửa đầu ra gốc. Vẫn cần thống
+nhất hệ tọa độ và tạo cache toàn bộ dữ liệu trước khi huấn luyện CNN.
+
+## Chỉ lọc khung có hơn hai detection
+
+`hand_filter.py` chỉ dùng NumPy, có thể gọi sau `predict()` ở cả Windows và Linux:
+
+```python
+from integrations.wilor.hand_filter import TwoHandFilter
+
+tracker = TwoHandFilter(fps=16.0)  # Tạo mới cho MỖI video, dùng FPS thực tế.
+for frame_index, hands in enumerate(raw_detections_by_frame):
+    result = tracker.update(frame_index, hands)  # Phải đưa cả các khung không có tay.
+    selected_hands = result["hands"]  # Detection gốc được giữ; không đổi nhãn/thứ tự.
+    left, right = result["slots"]  # Metadata ghép slot ước lượng, dict hoặc None.
+    presence = result["presence"]  # [0/1, 0/1]; chỉ báo quan sát thật.
+```
+
+- Khung có **0–2 detection giữ nguyên toàn bộ**, kể cả hai detection cùng nhãn
+  hoặc bbox chồng nhau. `filter_applied=False`, `rejected=[]` ở các khung này.
+- Chỉ với khung **>2 detection**, lọc theo confidence từ cao xuống khi bbox chồng
+  nhau và các khớp gần nhau; không giới hạn đơn giản bằng top-2 confidence hay
+  NMS chỉ theo bbox.
+- Nhánh thứ hai dành cho bbox gần như trùng nhưng detector gán khác phía:
+  vẫn kiểm tra khoảng cách khớp, tâm lòng bàn tay và cổ tay. Mọi quyết định loại
+  có chỉ số detection thắng, lý do và số đo để rà soát.
+- Tracking ghép toàn cục tối đa hai tay bằng chuyển động tâm bbox, khớp và nhãn
+  detector. Dùng chuyển động ngắn hạn, không nhìn khung tương lai. Track hết hạn
+  sau khoảng vắng mặt dài hơn 0,5 giây. Track ID mới giúp nhận ra lần khởi tạo lại.
+- Không đổi trái/phải theo vị trí ngang của ảnh. Khi khởi tạo, slot dựa vào nhãn
+  detector. Nhãn gốc trong `hands` không đổi; ghép vào slot là metadata riêng.
+  Ghép track thất bại thì tạo track mới, không loại detection ở khung 0–2 tay.
+- Slot thiếu là `None`; không nhân đôi tay, không nội suy, không xuất khớp dự đoán.
+  Bbox, confidence, khớp 2D/3D của detection được giữ không bị làm mượt hoặc sửa.
+- `hands` là bản sao nguyên vẹn của các dict detection gốc theo đúng thứ tự.
+  `source_indices` chỉ vị trí trong danh sách gốc (từ 0). Trong `slots`, `side`
+  vẫn là nhãn gốc, `slot_side` là phía ước lượng, `source_index` bắt đầu từ 0.
+  `identity_ambiguous` đánh dấu biên chi phí giữa hai cách ghép nhỏ hơn 0,10,
+  không phải confidence đã hiệu chuẩn. Nhãn giải phẫu ban đầu vẫn có thể sai.
+
+Các ngưỡng mặc định trong `FilterConfig` là heuristic, chưa xác nhận bằng ground
+truth tay vật lý. Khoảng cách khớp được chia cho trung bình đường chéo hai bbox.
+Quy tắc đầu: IoU ≥0,45 hoặc giao/diện tích bbox nhỏ ≥0,85, đồng thời trung vị
+khoảng cách 21 khớp ≤0,10 và khoảng cách tâm lòng bàn tay ≤0,15. Nhánh khác phía:
+IoU ≥0,90, khoảng cách khớp ≤0,30, lòng bàn tay ≤0,12, cổ tay ≤0,30.
+Hai tay thật che nhau vẫn có nguy cơ bị gộp; số detection giảm không chứng minh
+độ chính xác tăng. Chỉ khung >2 có thể bị loại detection; khung 0–2 được bảo toàn.
+
+Chạy trên kết quả 601 khung đã lưu, không cần nạp lại WiLoR hoặc dùng GPU:
+
+```powershell
+.\run_wilor.bat -m integrations.wilor.filter_saved --plan results_wilor/comparison_hard_validation/plan.json --out results_wilor/filter_new
+.\run_python.bat -m pytest integrations/wilor/tests -q
+```
+
+Dùng `--out` chưa tồn tại. Có thể truyền `--config config.json` để ghi đè các
+tham số `FilterConfig`. Dùng `--no-render` nếu chỉ cần JSON/CSV (chạy được bằng
+`run_python.bat`); renderer dùng môi trường WiLoR vì đã có `imageio-ffmpeg`.
+Renderer kiểm tra hash pixel và giải mã lại MP4 để xác nhận số khung/FPS.
+
+Kết quả hiện tại: [trang xem trước/sau](../../results_wilor/filtered_hard_validation_v3/index.html),
+[báo cáo](../../results_wilor/filtered_hard_validation_v3/REPORT.md).
+Đã chạy đủ 601 khung: xác minh **591/591 khung có 0–2 detection giữ nguyên**.
+Chỉ 10 khung có >2 detection được lọc: loại 12 detection, từ 713 còn 701;
+65 khung không tay, 371 khung một tay, 165 khung hai tay.
+Khung 304 giữ #1 và #3, loại #2; khung 59 từ bốn detection còn một.
+Khung 78 và các ví dụ hai tay được giữ nguyên cả hai detection. Bản v2 lọc mọi
+khung đã được thay thế theo yêu cầu chỉ xử lý khung >2. Không đổi nhãn detector.
+Chưa có ground truth tính precision/recall. `filtered.json` dùng schema_version=2:
+`hands` là dữ liệu được chọn nguyên vẹn; `slots` chỉ là metadata tracking riêng.
+`filtered.json` giữ cấu hình, SHA-256 mã lọc/đầu vào và lý do từng quyết định;
+`decisions.csv` tóm tắt từng khung; video và ảnh hỗ trợ rà soát các ca chồng tay.
+Các file JSON/CSV, ảnh và báo cáo v3 được theo dõi bằng Git. MP4 và các bản thử
+nghiệm cũ chỉ lưu ở máy; dựng lại MP4 bằng lệnh trên với cache pixel hoặc video
+gốc đã chuẩn bị theo quy trình so sánh bên dưới.
 
 ## So sánh trực quan với MediaPipe
 

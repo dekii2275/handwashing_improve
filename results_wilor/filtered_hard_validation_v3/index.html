@@ -1,0 +1,26 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<title>WiLoR — trước/sau lọc hai tay</title><style>
+body{font:16px system-ui;background:#f4f6f8;color:#203047;max-width:1320px;margin:24px auto;padding:0 16px}
+video,img{width:100%;border-radius:8px;background:white}button,summary{padding:10px;cursor:pointer}
+p{line-height:1.6}details{margin:14px 0}a{color:#1760a8}</style>
+<h1>WiLoR: chỉ lọc khung có hơn 2 detection</h1><p>2021-08-12_13-45-31-66-2 · 601 khung · 16 FPS.
+Trái: detection gốc. Phải: sau lọc. Hai bên dùng cùng màu và ID cho cùng detection.
+Khung có 0–2 detection giữ nguyên toàn bộ, kể cả nhãn trái/phải và thứ tự.
+Tracking chỉ cung cấp thông tin nội bộ để chọn khi khung có hơn 2 detection.</p>
+<video id="v" src="comparison.mp4" controls preload="metadata"></video>
+<p><button onclick="step(-1)">← 1 khung</button><button onclick="step(1)">1 khung →</button>
+<button onclick="v.playbackRate=.25">0,25×</button><button onclick="v.playbackRate=1">1×</button>
+<span id="position"></span></p><p>Đến khung có hơn hai detection: <button onclick="jump(59)">59</button> <button onclick="jump(298)">298</button> <button onclick="jump(304)">304</button> <button onclick="jump(331)">331</button> <button onclick="jump(346)">346</button> <button onclick="jump(444)">444</button> <button onclick="jump(540)">540</button> <button onclick="jump(545)">545</button> <button onclick="jump(546)">546</button> <button onclick="jump(565)">565</button></p>
+<p>Lọc bỏ 12 detection theo tiêu chí trùng; 0 detection không được gán slot.
+Đã kiểm tra 591/591 khung 0–2 detection giữ nguyên.
+Mức giảm detection không phải độ chính xác: cần kiểm tra các ca tay che nhau.
+Video dựng offline theo FPS gốc. Đã xác minh hash pixel của đủ 601 khung.</p>
+<p><a href="REPORT.md">Báo cáo</a> · <a href="summary.json">Thống kê</a> ·
+<a href="filtered.json">Kết quả và lý do loại</a> · <a href="decisions.csv">CSV từng khung</a></p>
+<h2>Các khung 3–4 detection</h2><img src="contact_sheet.jpg">
+<h2>Khung được lọc và các ví dụ 2 detection được giữ nguyên (78, 90, 107, 157, 493)</h2><details><summary>Khung 59 · 3.6875s</summary><a href="frame_000059.jpg"><img src="frame_000059.jpg"></a></details><details><summary>Khung 78 · 4.8750s</summary><a href="frame_000078.jpg"><img src="frame_000078.jpg"></a></details><details><summary>Khung 90 · 5.6250s</summary><a href="frame_000090.jpg"><img src="frame_000090.jpg"></a></details><details><summary>Khung 107 · 6.6875s</summary><a href="frame_000107.jpg"><img src="frame_000107.jpg"></a></details><details><summary>Khung 157 · 9.8125s</summary><a href="frame_000157.jpg"><img src="frame_000157.jpg"></a></details><details><summary>Khung 298 · 18.6250s</summary><a href="frame_000298.jpg"><img src="frame_000298.jpg"></a></details><details><summary>Khung 304 · 19.0000s</summary><a href="frame_000304.jpg"><img src="frame_000304.jpg"></a></details><details><summary>Khung 331 · 20.6875s</summary><a href="frame_000331.jpg"><img src="frame_000331.jpg"></a></details><details><summary>Khung 346 · 21.6250s</summary><a href="frame_000346.jpg"><img src="frame_000346.jpg"></a></details><details><summary>Khung 444 · 27.7500s</summary><a href="frame_000444.jpg"><img src="frame_000444.jpg"></a></details><details><summary>Khung 493 · 30.8125s</summary><a href="frame_000493.jpg"><img src="frame_000493.jpg"></a></details><details><summary>Khung 540 · 33.7500s</summary><a href="frame_000540.jpg"><img src="frame_000540.jpg"></a></details><details><summary>Khung 545 · 34.0625s</summary><a href="frame_000545.jpg"><img src="frame_000545.jpg"></a></details><details><summary>Khung 546 · 34.1250s</summary><a href="frame_000546.jpg"><img src="frame_000546.jpg"></a></details><details><summary>Khung 565 · 35.3125s</summary><a href="frame_000565.jpg"><img src="frame_000565.jpg"></a></details>
+<script>const v=document.getElementById('v');const fps=16.0;
+function jump(i){v.pause();v.currentTime=(i+.05)/fps}
+function step(n){jump(Math.max(0,Math.min(600,Math.round(v.currentTime*fps)+n)))}
+v.addEventListener('timeupdate',()=>document.getElementById('position').textContent='Khung ≈ '+Math.round(v.currentTime*fps));
+</script></html>
