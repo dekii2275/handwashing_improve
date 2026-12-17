@@ -75,7 +75,8 @@ và [hướng dẫn mã baseline](reproduction/README.md).
 [02 train CNN](kaggle/02_train_cnn.ipynb),
 [03 chính sách nội suy × extractor](kaggle/03_policy_grid.ipynb),
 [04 hậu xử lý chuỗi thời gian (CPU)](kaggle/04_postprocess.ipynb),
-[05 ablation đặc trưng đầu vào](kaggle/05_feature_ablation.ipynb) và
+[05 ablation đặc trưng đầu vào](kaggle/05_feature_ablation.ipynb),
+[06 ablation kiến trúc & Augmentation](kaggle/06_arch_ablation.ipynb) và
 [hướng dẫn gói upload](kaggle/README.md). Gói được tạo bằng `kaggle/build_bundle.py`
 vào `dist/kaggle_bundle/` (không theo dõi bằng Git). Không chạy batch/training trên laptop.
 
@@ -138,8 +139,15 @@ riêng ảnh hưởng của bộ phát hiện và của biểu diễn 3D.
      + 22 chiều tương tác 2 tay 2D + $\Delta$tương tác + 6 cờ quan sát/nội suy/confidence) đạt
      **77,26 / 77,58%** Raw (+1,56 Macro-F1 so với `base`, CI95 `[+0,33; +2,85]`, 29/43 video).
    - Kết hợp hậu xử lý chọn trên validation: **Online 77,72 / 78,05%**, **Offline 78,10 / 78,45%**
-     (+2,43 so với `base` Raw, CI95 `[+1,09; +3,82]`, 31/43 video; vượt baseline MediaPipe **+10,72**
-     điểm Macro-F1; tham khảo ensemble 5 seed đạt **80,13%**).
+     (+2,43 so với `base` Raw, CI95 `[+1,09; +3,82]`, 31/43 video; tham khảo ensemble 5 seed đạt **80,13%**).
+5. [Lần 5 — Chốt kiến trúc thời gian & Augmentation (NB 06)](results_wilor/kaggle_arch_ablation/REPORT.md),
+   theo [giao thức khóa trước](integrations/wilor/ARCH_PROTOCOL.md), trên `base_vel_inter`:
+   - Cấu hình chọn trên validation: **`tcn_bigru_reg`** (Hybrid 2-block Dilated TCN → 1-layer BiGRU
+     + Attention & khung cuối, kèm lật đối xứng vật lý trái↔phải + `AdamW/CosineLR/Label Smoothing`)
+     đạt **78,00 / 78,52%** Raw (+1,29 Macro-F1 so với `cnn_base`, CI95 `[+0,30; +2,31]`, 29/43 video).
+   - Kết hợp hậu xử lý chọn trên validation (**mốc chốt cuối cùng**, độ phủ 99,4%):
+     - **Online (realtime)**: `causal_hmm_train` ($\lambda=1{,}0$) → **78,38 ± 0,37 / 78,92 ± 0,30%** (**+11,19** vs baseline MediaPipe).
+     - **Offline (toàn video)**: `ema_bidir` ($\alpha=0{,}05$) → **79,25 ± 0,32 / 79,73 ± 0,33%** (**+12,00** vs baseline MediaPipe; A3: +1,45 CI95 `[+0,38; +2,59]`; A4: +2,50 CI95 `[+1,28; +3,74]`; tham khảo ensemble 5 seed đạt **80,77 / 81,29%**).
 
 Xem bảng tổng hợp đầy đủ mọi giai đoạn tại [docs/RESULTS_SUMMARY.md](docs/RESULTS_SUMMARY.md).
 

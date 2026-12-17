@@ -196,6 +196,21 @@ và output của notebook 01 (cache WiLoR 4 phần). Không cần weights WiLoR 
 - Kết quả: `/kaggle/working/feature_ablation/report/REPORT.md`, `results.json`,
   `selection.json`, `variants.csv` và `feature-ablation-results.zip`.
 
+## 8. Notebook 06 — nâng cấp kiến trúc & Augmentation (Bước 6) trên `base_vel_inter`
+
+Giao thức khóa trước khi chạy: `integrations/wilor/ARCH_PROTOCOL.md`.
+
+Session options: **Accelerator = GPU T4 x2**, **Internet = On**. Add Input:
+`handwashing_code.zip` (bản mới), `handwashing_data.zip`, `handwashing_reference.zip`
+và output của notebook 01 (cache WiLoR 4 phần). Không cần weights WiLoR hoặc MANO.
+
+- Ablation 5 cấu hình (`cnn_base`, `cnn_reg`, `tcn_reg`, `bigru_reg`, `tcn_bigru_reg`)
+  × 5 seed = **25 lượt train** trên đặc trưng thắng `base_vel_inter` (290d).
+- Tự động chọn kiến trúc tốt nhất và hậu xử lý Bước 7 chỉ trên validation, ghi
+  `selection.json`, rồi kiểm định A1–A4 (bootstrap 10.000 lần theo video).
+- Kết quả: `/kaggle/working/arch_ablation/report/REPORT.md`, `results.json`,
+  `selection.json`, `archs.csv` và `arch-ablation-results.zip`.
+
 ## Môi trường và giới hạn kiểm chứng
 
 Môi trường Python 3.10 riêng trong `/tmp`, Torch 2.6.0+cu124/torchvision 0.21.0,

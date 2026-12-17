@@ -45,6 +45,7 @@ def validate():
         "03_policy_grid.ipynb",
         "04_postprocess.ipynb",
         "05_feature_ablation.ipynb",
+        "06_arch_ablation.ipynb",
     ):
         notebook = json.loads((OUT / name).read_text(encoding="utf-8"))
         assert notebook["nbformat"] == 4
@@ -72,6 +73,8 @@ def validate():
         assert "integrations/wilor/postprocess.py" in archive.namelist()
         assert "integrations/wilor/FEATURE_PROTOCOL.md" in archive.namelist()
         assert "integrations/wilor/feature_ablation.py" in archive.namelist()
+        assert "integrations/wilor/ARCH_PROTOCOL.md" in archive.namelist()
+        assert "integrations/wilor/arch_ablation.py" in archive.namelist()
     for filename in ("handwashing_data.zip", "handwashing_reference.zip", "wilor_weights.zip"):
         with zipfile.ZipFile(OUT / filename) as archive:
             assert archive.testzip() is None, filename

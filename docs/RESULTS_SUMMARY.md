@@ -20,11 +20,14 @@ Trừ khi ghi chú khác, mọi chỉ số chính dưới đây đều tính the
 | + Bước 7 (Online) | `wilor__baseline` + `causal_hmm_train` ($\lambda=1{,}0$) | [NB 04](../results_wilor/kaggle_postprocess/REPORT.md) | 99,4% | 76,22 ± 0,94 | 76,85 ± 0,92 | **+9,12** |
 | + Bước 7 (Offline) | `wilor__baseline` + `viterbi_train` ($\lambda=5{,}0$) | [NB 04](../results_wilor/kaggle_postprocess/REPORT.md) | 99,4% | 77,12 ± 1,09 | 77,77 ± 1,12 | **+10,04** |
 | + Bước 4 (Đặc trưng) | WiLoR + `base_vel_inter` (290d) + `PaperCNN` (Raw) | [NB 05](../results_wilor/kaggle_feature_ablation/REPORT.md) | 99,4% | 77,26 ± 0,51 | 77,58 ± 0,58 | **+9,85** |
-| **+ Bước 4 + Bước 7 (Online)** | WiLoR + `base_vel_inter` + `causal_hmm_train` ($\lambda=1{,}0$) | [NB 05](../results_wilor/kaggle_feature_ablation/REPORT.md) | 99,4% | **77,72 ± 0,54** | **78,05 ± 0,58** | **+10,32** |
-| **+ Bước 4 + Bước 7 (Offline)** | WiLoR + `base_vel_inter` + `centered_ma` ($W=65$) | [NB 05](../results_wilor/kaggle_feature_ablation/REPORT.md) | 99,4% | **78,10 ± 0,63** | **78,45 ± 0,70** | **+10,72** |
-| *Tham khảo (Ensemble 5 seed)* | *Ensemble 5 seed `base_vel_inter` + `centered_ma` ($W=65$)* | [NB 05](../results_wilor/kaggle_feature_ablation/REPORT.md) | *99,4%* | *79,64* | ***80,13*** | *+12,40 (vs 1-seed)* |
+| **+ Bước 4 + Bước 7 (Online)** | WiLoR + `base_vel_inter` + `causal_hmm_train` ($\lambda=1{,}0$) | [NB 05](../results_wilor/kaggle_feature_ablation/REPORT.md) | 99,4% | 77,72 ± 0,54 | 78,05 ± 0,58 | +10,32 |
+| **+ Bước 4 + Bước 7 (Offline)** | WiLoR + `base_vel_inter` + `centered_ma` ($W=65$) | [NB 05](../results_wilor/kaggle_feature_ablation/REPORT.md) | 99,4% | 78,10 ± 0,63 | 78,45 ± 0,70 | +10,72 |
+| + Bước 6 (Kiến trúc + Aug) | WiLoR + `base_vel_inter` + **`tcn_bigru_reg`** (Raw) | [NB 06](../results_wilor/kaggle_arch_ablation/REPORT.md) | 99,4% | 78,00 ± 0,35 | 78,52 ± 0,31 | **+10,79** |
+| **Chốt — Online (Realtime)** | WiLoR + `base_vel_inter` + **`tcn_bigru_reg`** + `causal_hmm_train` ($\lambda=1{,}0$) | [NB 06](../results_wilor/kaggle_arch_ablation/REPORT.md) | 99,4% | **78,38 ± 0,37** | **78,92 ± 0,30** | **+11,19** |
+| **Chốt — Offline (Toàn video)** | WiLoR + `base_vel_inter` + **`tcn_bigru_reg`** + `ema_bidir` ($\alpha=0{,}05$) | [NB 06](../results_wilor/kaggle_arch_ablation/REPORT.md) | 99,4% | **79,25 ± 0,32** | **79,73 ± 0,33** | **+12,00** |
+| *Tham khảo (Ensemble 5 seed)* | *Ensemble 5 seed `tcn_bigru_reg` + `ema_bidir` ($\alpha=0{,}05$)* | [NB 06](../results_wilor/kaggle_arch_ablation/REPORT.md) | *99,4%* | *80,77* | ***81,29*** | *+13,56 (vs 1-seed)* |
 
-> **Lưu ý công bằng**: Dòng *Ensemble 5 seed* (`80,13%`) là kết quả tham khảo mô tả (ghép 5 mô hình), không dùng để so trực tiếp 1-đối-1 với baseline 1-seed (`67,73%`). Mốc đơn-seed chính thức hiện tại là **78,05%** (Online/realtime) và **78,45%** (Offline/toàn video).
+> **Lưu ý công bằng**: Dòng *Ensemble 5 seed* (`81,29%`) là kết quả tham khảo mô tả (ghép 5 mô hình), không dùng để so trực tiếp 1-đối-1 với baseline 1-seed (`67,73%`). Mốc đơn-seed chốt cuối cùng là **78,92%** (Online/realtime) và **79,73%** (Offline/toàn video), tăng **+12,00 điểm Macro-F1** so với baseline tái lập (và vượt mốc công bố 70,5% của bài gốc **+9,23 điểm**).
 
 ---
 
@@ -88,6 +91,29 @@ Báo cáo & dữ liệu: [REPORT.md](../results_wilor/kaggle_feature_ablation/RE
   - **F2** (`base_vel_inter Offline − base Offline`): +0,82 Macro-F1, CI95 `[-0,53; +2,18]`, 23/16 video → *chưa đủ bằng chứng riêng lẻ*.
   - **F3** (`base_vel_inter Offline − base Raw`): **+2,43 Macro-F1**, CI95 `[+1,09; +3,82]`, thắng 31/43 video → **ủng hộ**.
 
+### 2.5. Notebook 06 — Ablation 5 kiến trúc thời gian + Augmentation (Bước 6) + Hậu xử lý (Bước 7)
+
+Giao thức: [ARCH_PROTOCOL.md](../integrations/wilor/ARCH_PROTOCOL.md) (`SHA-256: f8e8014dc6f8aac2…`).
+Báo cáo & dữ liệu: [REPORT.md](../results_wilor/kaggle_arch_ablation/REPORT.md), [results.json](../results_wilor/kaggle_arch_ablation/results.json), [selection.json](../results_wilor/kaggle_arch_ablation/selection.json), [archs.csv](../results_wilor/kaggle_arch_ablation/archs.csv).
+
+| Cấu hình | Tham số | Val Acc (%) | Val Macro-F1 (%) | Test Acc (%) | Test Macro-F1 (%) |
+|---|---:|---:|---:|---:|---:|
+| `cnn_base` (`PaperCNN` gốc) | 72,7K | 79,69 ± 0,46 | 81,06 ± 0,45 | 76,87 ± 0,24 | 77,24 ± 0,28 |
+| `cnn_reg` (`PaperCNN` + Aug + AdamW/Cosine/LS) | 72,7K | 80,47 ± 0,41 | 81,87 ± 0,45 | 77,58 ± 0,56 | 78,08 ± 0,51 |
+| `tcn_reg` (Dilated TCN 4 blk, RF=61 + Attn) | 450,8K | 81,01 ± 0,75 | 82,60 ± 0,70 | 78,62 ± 0,34 | 79,18 ± 0,33 |
+| `bigru_reg` (BiGRU 2 lớp + Attn & Last) | 631,7K | 81,59 ± 0,25 | 83,02 ± 0,25 | 77,98 ± 0,66 | 78,56 ± 0,62 |
+| **`tcn_bigru_reg` (chọn trên val)** | **533,4K** | **81,41 ± 0,45** | **83,03 ± 0,48** | **78,00 ± 0,35** | **78,52 ± 0,31** |
+
+- Kết hợp hậu xử lý (chọn trên validation cho `tcn_bigru_reg`):
+  - Online (`causal_hmm_train`, $\lambda=1{,}0$): **78,38 ± 0,37% Acc / 78,92 ± 0,30% Macro-F1** (đổi nhãn/video: 11,2).
+  - Offline (`ema_bidir`, $\alpha=0{,}05$): **79,25 ± 0,32% Acc / 79,73 ± 0,33% Macro-F1** (đổi nhãn/video: 7,6; GT: 8,7).
+  - Ensemble 5 seed: Raw **80,13% Acc / 80,74% Macro-F1**, Offline **80,77% Acc / 81,29% Macro-F1**.
+- **Kiểm định khẳng định**:
+  - **A1** (`tcn_bigru_reg Raw − cnn_base Raw`): **+1,29 Macro-F1**, CI95 `[+0,30; +2,31]`, thắng 29/43 video → **ủng hộ**.
+  - **A2** (`tcn_bigru_reg Raw − cnn_reg Raw`): +0,44 Macro-F1, CI95 `[-0,43; +1,35]`, 21/21 video → *chưa đủ bằng chứng riêng lẻ trước hậu xử lý*.
+  - **A3** (`tcn_bigru_reg Offline − cnn_base Offline`): **+1,45 Macro-F1**, CI95 `[+0,38; +2,59]`, thắng 24/13 video → **ủng hộ**.
+  - **A4** (`tcn_bigru_reg Offline − cnn_base Raw`): **+2,50 Macro-F1**, CI95 `[+1,28; +3,74]`, thắng 30/11 video → **ủng hộ**.
+
 ---
 
 ## 3. F1 theo từng lớp trên tập test (trung bình 5 seed, quy tắc Nghiêm, %)
@@ -95,10 +121,12 @@ Báo cáo & dữ liệu: [REPORT.md](../results_wilor/kaggle_feature_ablation/RE
 | Cấu hình | Lớp 0 | Lớp 1 | Lớp 2 | Lớp 3 | Lớp 4 | Lớp 5 | Lớp 6 | Macro-F1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `base` Raw (NB 05) | 74,19 | 75,35 | 81,50 | 70,53 | 75,14 | 80,53 | 74,87 | 76,02 |
-| `base_vel_inter` Raw (NB 05) | 76,89 | 76,96 | 81,50 | 70,75 | 76,06 | 81,72 | **79,17** | 77,58 |
-| `base_vel_inter` + Offline (NB 05) | **77,69** | **77,83** | **81,91** | **71,80** | **76,87** | **82,86** | **80,18** | **78,45** |
+| `base_vel_inter` Raw (NB 05) | 76,89 | 76,96 | 81,50 | 70,75 | 76,06 | 81,72 | 79,17 | 77,58 |
+| `base_vel_inter` + Offline (NB 05) | 77,69 | 77,83 | 81,91 | 71,80 | 76,87 | 82,86 | 80,18 | 78,45 |
+| **`tcn_bigru_reg` Raw (NB 06)** | 77,14 | 76,86 | 83,15 | 73,67 | 76,41 | 82,38 | 80,04 | 78,52 |
+| **`tcn_bigru_reg` + Offline (NB 06)** | **78,55** | **77,59** | **84,36** | **75,53** | **77,36** | **83,44** | **81,30** | **79,73** |
 
-Đặc trưng tương tác 2 tay + vận tốc tạo mức nhảy vọt rõ nhất ở **Lớp 6 (+5,31 điểm)** và **Lớp 0 (+3,50 điểm)**; **Lớp 3** vẫn là lớp khó nhất (71,80%), là mục tiêu ưu tiên nếu nâng cấp kiến trúc mô hình ở bước tiếp theo.
+Ở cấu hình chốt cuối cùng (`tcn_bigru_reg + Offline`), **cả 7/7 lớp đều vượt mốc 75,5% F1**, trong đó **Lớp 6 tăng +6,43 điểm** (`74,87% → 81,30%`) và **Lớp 3 tăng +5,00 điểm** (`70,53% → 75,53%`) so với `wilor__baseline` gốc.
 
 ---
 

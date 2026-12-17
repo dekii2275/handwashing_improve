@@ -642,12 +642,129 @@ display(Markdown((FEAT / "report/REPORT.md").read_text(encoding="utf-8")))
 display(FileLink(str(ARCHIVE)))
 """),
     ]
+    arch_cells = [
+        markdown(
+            intro
+            + """
+## 06 — Nâng cấp kiến trúc thời gian & Augmentation (Bước 6) trên `base_vel_inter`
+**Settings:** Accelerator = **GPU T4 x2**, Internet = **On**. Add Input: `handwashing_code.zip` (bản mới), `handwashing_data.zip`, `handwashing_reference.zip` và output của (các) phiên notebook 01. Không cần weights WiLoR hoặc MANO.
+
+Ablation 5 cấu hình (`cnn_base`, `cnn_reg`, `tcn_reg`, `bigru_reg`, `tcn_bigru_reg`) × 5 seed = **25 lượt train song song trên 2 GPU** trên cùng đặc trưng thắng `base_vel_inter` (290 chiều) và độ phủ 99,4%. Tự động chọn kiến trúc tốt nhất và hậu xử lý Bước 7 chỉ trên validation, rồi kiểm định A1–A4 trên 42.138 cửa sổ test.
+"""
+        ),
+        code("""
+DATA_ROOT = None
+REFERENCE_ROOT = None
+MANO_FILE = None
+WEIGHTS_ROOT = None
+RESUME_ARCHIVE = None  # arch-ablation-results.zip của phiên trước nếu cần chạy tiếp; None = tự tìm
+TRAIN_WORKERS_PER_GPU = 2  # giảm xuống 1 nếu thiếu VRAM khi chạy BiGRU/TCN
+STAGE = "train"
+AUDITED_WILOR_MANIFEST = "2bac69573fbc6e32590c6a40abf85c814015700707002359b6141fcde78b9304"
+assert 1 <= TRAIN_WORKERS_PER_GPU <= 3
+"""),
+        code(loader(manifest_hash)),
+        code(
+            common_setup
+            + """
+N_GPU = B["gpu_count"]()
+print("Số GPU:", N_GPU, "|", B["gpu_usage"]())
+"""
+        ),
+        code('run("integrations.wilor.kaggle_runtime", "--phase", "probe")'),
+        markdown(
+            "## Gộp cache WiLoR\nGộp 212 video từ output notebook 01 và xác minh khớp bản đã audit."
+        ),
+        code("""
+CACHE = Path("/kaggle/working/wilor_cache")
+ARCH = Path("/kaggle/working/arch_ablation")
+ARCHIVE = Path("/kaggle/working/arch-ablation-results.zip")
+LOGS = Path("/kaggle/working/logs")
+run("integrations.wilor.kaggle_runtime", "--phase", "merge", "--out", CACHE)
+merged = B["sha256"](CACHE / "manifest.json")
+print("Manifest WiLoR:", merged)
+if merged == AUDITED_WILOR_MANIFEST:
+    print("Trùng cache đã audit ở notebook 02.")
+else:
+    print("Khác cache notebook 02 → chạy audit đầy đủ.")
+    run("integrations.wilor.full_cache_audit", "--cache", CACHE, "--out", "/kaggle/working/audit")
+"""),
+        markdown("## Giao thức đã khóa\nIn nguyên văn `ARCH_PROTOCOL.md` và SHA-256."),
+        code("""
+from IPython.display import FileLink, Markdown, display
+
+PROTOCOL = PROJECT / "integrations/wilor/ARCH_PROTOCOL.md"
+print("SHA-256:", B["sha256"](PROTOCOL))
+display(Markdown(PROTOCOL.read_text(encoding="utf-8")))
+"""),
+        markdown(
+            "## Chuẩn bị tập chung U và khôi phục checkpoint (nếu có)\nTạo U cho validation/test và khôi phục lượt đã xong từ `arch-ablation-results.zip` nếu phiên trước bị ngắt."
+        ),
+        code("""
+ARCH_ARGS = ["--wilor-cache", CACHE, "--out", ARCH]
+run("integrations.wilor.arch_ablation", "--phase", "prepare", *ARCH_ARGS)
+resume = (
+    [Path(RESUME_ARCHIVE)]
+    if RESUME_ARCHIVE
+    else sorted(Path("/kaggle/input").rglob("arch-ablation-results.zip"))
+)
+assert len(resume) <= 1, f"Nhiều ZIP để tiếp tục, đặt RESUME_ARCHIVE: {resume}"
+if resume:
+    run("integrations.wilor.arch_ablation", "--phase", "restore", *ARCH_ARGS, "--archive", resume[0])
+"""),
+        markdown(
+            "## Train 5 cấu hình kiến trúc × 5 seed song song trên các GPU\n25 lượt train chia đều cho `số GPU × TRAIN_WORKERS_PER_GPU` tiến trình; checkpoint cập nhật sau mỗi lượt xong."
+        ),
+        code("""
+SEEDS = [42, 100, 2026, 7, 1234]
+ARCHS = ["cnn_base", "cnn_reg", "tcn_reg", "bigru_reg", "tcn_bigru_reg"]
+items = [(a, s) for a in ARCHS for s in SEEDS]
+jobs = []
+for gpu, chunk in B["assign_slots"](items, max(N_GPU, 1), TRAIN_WORKERS_PER_GPU):
+    commands = []
+    for a in dict.fromkeys(a for a, _ in chunk):
+        seeds = [s for a2, s in chunk if a2 == a]
+        commands.append([
+            "integrations.wilor.arch_ablation",
+            "--phase",
+            "train",
+            *ARCH_ARGS,
+            "--arch",
+            a,
+            "--seeds",
+            *seeds,
+            "--archive",
+            ARCHIVE,
+        ])
+    jobs.append((f"arch_gpu{gpu}_{len(jobs)}", gpu, commands))
+
+
+def arch_progress():
+    done = len(list((ARCH / "runs").glob("*/*/done.json")))
+    return f"Lượt train đã xong: {done}/{len(items)}"
+
+
+print(arch_progress())
+procs = B["launch"](PYTHON, PROJECT, jobs, LOGS, stagger_seconds=5)
+assert B["wait"](procs, every=120, progress=arch_progress), "Có lượt train lỗi — xem log ở trên."
+print(arch_progress())
+"""),
+        markdown(
+            "## Đánh giá theo giao thức (Bước 6 + Bước 7)\nChọn kiến trúc tốt nhất và tham số hậu xử lý chỉ trên validation → ghi `selection.json` → chấm test và kiểm định A1–A4."
+        ),
+        code("""
+run("integrations.wilor.arch_ablation", "--phase", "evaluate", *ARCH_ARGS, "--archive", ARCHIVE)
+display(Markdown((ARCH / "report/REPORT.md").read_text(encoding="utf-8")))
+display(FileLink(str(ARCHIVE)))
+"""),
+    ]
     for name, cells in (
         ("01_extract_wilor.ipynb", extract_cells),
         ("02_train_cnn.ipynb", train_cells),
         ("03_policy_grid.ipynb", grid_cells),
         ("04_postprocess.ipynb", postprocess_cells),
         ("05_feature_ablation.ipynb", feature_cells),
+        ("06_arch_ablation.ipynb", arch_cells),
     ):
         value = {
             "cells": cells,

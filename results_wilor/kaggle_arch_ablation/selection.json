@@ -1,0 +1,51 @@
+{
+  "protocol_sha256": "f8e8014dc6f8aac208b50571e5474013b1294d7121869892c62e27f1179927c0",
+  "rule": "highest mean validation strict macro-F1 (5 seeds)",
+  "best_arch": "tcn_bigru_reg",
+  "validation_strict_macro_f1": {
+    "cnn_base": 0.8106030714225982,
+    "cnn_reg": 0.8187196672870453,
+    "tcn_reg": 0.8260203635879162,
+    "bigru_reg": 0.830213670047861,
+    "tcn_bigru_reg": 0.8302851223601927
+  },
+  "postprocess_selection": {
+    "cnn_base": {
+      "online": {
+        "id": "causal_hmm_train__lam=2.0",
+        "method": "causal_hmm_train",
+        "params": {
+          "lam": 2.0
+        },
+        "val_strict_macro_f1": 0.818003278102106
+      },
+      "offline": {
+        "id": "viterbi_train__lam=5.0",
+        "method": "viterbi_train",
+        "params": {
+          "lam": 5.0
+        },
+        "val_strict_macro_f1": 0.8216711811705245
+      }
+    },
+    "tcn_bigru_reg": {
+      "online": {
+        "id": "causal_hmm_train__lam=1.0",
+        "method": "causal_hmm_train",
+        "params": {
+          "lam": 1.0
+        },
+        "val_strict_macro_f1": 0.8354042891322659
+      },
+      "offline": {
+        "id": "ema_bidir__alpha=0.05",
+        "method": "ema_bidir",
+        "params": {
+          "alpha": 0.05
+        },
+        "val_strict_macro_f1": 0.8441180056256868
+      }
+    }
+  },
+  "test_metrics_computed_before_selection": false
+}
