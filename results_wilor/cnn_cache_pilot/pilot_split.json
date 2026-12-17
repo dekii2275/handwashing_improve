@@ -1,0 +1,28 @@
+{
+  "train": [
+    {
+      "filename": "2021-06-30_12-44-02-9-1.mp4",
+      "location": "Interface_number_1",
+      "total_duration": 92.7,
+      "washing_duration": 92.7,
+      "video_stem": "2021-06-30_12-44-02-9-1"
+    },
+    {
+      "filename": "2021-06-30_09-50-42-13.mp4",
+      "location": "Interface_number_3",
+      "total_duration": 38.1,
+      "washing_duration": 38.1,
+      "video_stem": "2021-06-30_09-50-42-13"
+    }
+  ],
+  "val": [
+    {
+      "filename": "2021-08-12_13-45-31-66-2.mp4",
+      "location": "Interface_number_2",
+      "total_duration": 37.6,
+      "washing_duration": 37.6,
+      "video_stem": "2021-08-12_13-45-31-66-2"
+    }
+  ],
+  "test": []
+}

@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "train_losses": [
+    0.711096682437073,
+    0.461709219114436,
+    0.3898597268739753
+  ],
+  "test_evaluated": false,
+  "config": {
+    "epochs": 3,
+    "lr": 0.001,
+    "batch_size": 256,
+    "seed": 42,
+    "pooling": "avg",
+    "flags_as_features": false,
+    "arch": "cnn",
+    "feature": "norm_loc",
+    "impute": true,
+    "T": 48,
+    "filters": 64,
+    "kernel": 3,
+    "layers": 2,
+    "imputation_policy": "single_observed_hand",
+    "data_manifest_sha256": "2bac69573fbc6e32590c6a40abf85c814015700707002359b6141fcde78b9304",
+    "split_sha256": "428ccae21f27dbca212ab92342e3cf7c45ec3c2673bc1e5202aa9d849dbf1f8a",
+    "data_source": "WiLoR_3D",
+    "test_evaluation": false
+  },
+  "test_data_loaded": false
+}

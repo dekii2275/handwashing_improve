@@ -13,6 +13,9 @@ Các tài nguyên được giữ:
 - `landmarks_repro/*.npz`: tọa độ, cờ hiện diện, điểm tin cậy, nhãn, FPS.
 - `landmarks_repro/manifest.json`: thông số trích xuất và SHA-256 cho video,
   nhãn, model và landmark. Cache hiện có đủ 212 video.
+- `landmarks_wilor_pilot/`: cache WiLoR thử trên 3 video, giữ quan sát thật trước
+  nội suy; định dạng tương thích với bộ đọc CNN. Xem
+  [quy ước và cách tạo cache WiLoR](../integrations/wilor/CNN_CACHE.md).
 
 Tái tạo cache từ video và nhãn đã có:
 

@@ -1,0 +1,326 @@
+{
+  "window_length": 48,
+  "stride": 1,
+  "cnn_input": "(batch, 48, 126)",
+  "videos": {
+    "2021-06-30_12-44-02-9-1": {
+      "stem": "2021-06-30_12-44-02-9-1",
+      "split": "train",
+      "location": "Interface_number_1",
+      "frames": 1483,
+      "annotation_frames": 1483,
+      "fps": 16.0,
+      "video_sha256": "b311976d23af2d957dcd9dbf195477c76fea23a55cf77d830a7efe1f615b1958",
+      "annotation_sha256": "c1ad72de9209433a9e9c92d7c50b90e543706f0348342d899556b3f92503fac9",
+      "landmarks_sha256": "6fd5d5e9168a8fbaca1f7f654ac68d0e81dca07814b2d35faa39cae40d053ddd",
+      "audit_sha256": "d3c54ee9a396d4141f6cf554b60552d831e6142eb394821d40cd4691127a5393",
+      "input_pixel_hashes_verified": 1483,
+      "inference_source": "fresh_gpu_inference",
+      "saved_run_sha256": null,
+      "export_wall_seconds": 415.1552679000001,
+      "inference_seconds": 408.8905606000062,
+      "mean_inference_ms": 275.71851692515594,
+      "raw_detections": 2282,
+      "selected_detections": 2144,
+      "filtered_frames": 123,
+      "frames_by_detection_count": {
+        "0": 49,
+        "1": 724,
+        "2": 710
+      },
+      "at_least_one_pct": 96.695886716116,
+      "two_hands_pct": 47.87592717464599,
+      "shapes": {
+        "coords": [
+          1483,
+          126
+        ],
+        "presence": [
+          1483,
+          2
+        ],
+        "confidence": [
+          1483,
+          2
+        ],
+        "labels": [
+          1483
+        ]
+      },
+      "all_finite": true,
+      "missing_hand_zero_verified": true,
+      "wrist_centering_verified": true,
+      "possible_side_swap_candidates": [],
+      "observed_hand_frames": 2144,
+      "imputation_policy": "single_observed_hand",
+      "zero_observed_frames_preserved": 49,
+      "fills_only_original_one_hand_frames": true,
+      "windows_no_imputation": 1260,
+      "windows_with_imputation": 1260,
+      "windows_with_baseline_imputation": 1436,
+      "imputed_hand_frames": 718,
+      "imputed_fraction_of_missing_hand_frames": 0.8734793187347932,
+      "longest_imputed_gap_frames": [
+        11,
+        18
+      ],
+      "longest_imputed_gap_seconds": [
+        0.6875,
+        1.125
+      ],
+      "all_observed_camera_depths_positive": true,
+      "label_counts": {
+        "0": 272,
+        "1": 222,
+        "2": 207,
+        "3": 253,
+        "4": 155,
+        "5": 169,
+        "6": 205
+      },
+      "projection_max_error_pixels": 5.922222264837425e-05,
+      "identity_review_frames": [],
+      "review_frames": [
+        147,
+        414,
+        681,
+        948,
+        1215,
+        1482
+      ],
+      "mediapipe": {
+        "at_least_one_pct": 86.24409979770735,
+        "windows_no_imputation": 331,
+        "windows_with_baseline_imputation": 1436
+      }
+    },
+    "2021-06-30_09-50-42-13": {
+      "stem": "2021-06-30_09-50-42-13",
+      "split": "train",
+      "location": "Interface_number_3",
+      "frames": 609,
+      "annotation_frames": 609,
+      "fps": 16.0,
+      "video_sha256": "595b455c522d4723df389b2a523078b3acb15ec7d123f0543a9a5d6f26165b06",
+      "annotation_sha256": "4ea4d4355dc95f1c283d7298484a1fc49eeece339372f2dbc1c94451334b969e",
+      "landmarks_sha256": "51b62437ffe4fbbd6fb6216107ac07eac57c8173f19447013bdb6bb0bf0fa90c",
+      "audit_sha256": "f5f24c2b1345bf2d02187caf17ed3788ad24a609247879dd061efce0260faa98",
+      "input_pixel_hashes_verified": 609,
+      "inference_source": "fresh_gpu_inference",
+      "saved_run_sha256": null,
+      "export_wall_seconds": 219.4055570999999,
+      "inference_seconds": 164.73893429999976,
+      "mean_inference_ms": 270.50728128078777,
+      "raw_detections": 858,
+      "selected_detections": 841,
+      "filtered_frames": 17,
+      "frames_by_detection_count": {
+        "0": 77,
+        "1": 223,
+        "2": 309
+      },
+      "at_least_one_pct": 87.35632183908046,
+      "two_hands_pct": 50.73891625615764,
+      "shapes": {
+        "coords": [
+          609,
+          126
+        ],
+        "presence": [
+          609,
+          2
+        ],
+        "confidence": [
+          609,
+          2
+        ],
+        "labels": [
+          609
+        ]
+      },
+      "all_finite": true,
+      "missing_hand_zero_verified": true,
+      "wrist_centering_verified": true,
+      "possible_side_swap_candidates": [],
+      "observed_hand_frames": 841,
+      "imputation_policy": "single_observed_hand",
+      "zero_observed_frames_preserved": 77,
+      "fills_only_original_one_hand_frames": true,
+      "windows_no_imputation": 390,
+      "windows_with_imputation": 390,
+      "windows_with_baseline_imputation": 526,
+      "imputed_hand_frames": 219,
+      "imputed_fraction_of_missing_hand_frames": 0.5809018567639257,
+      "longest_imputed_gap_frames": [
+        20,
+        20
+      ],
+      "longest_imputed_gap_seconds": [
+        1.25,
+        1.25
+      ],
+      "all_observed_camera_depths_positive": true,
+      "label_counts": {
+        "0": 172,
+        "1": 101,
+        "2": 114,
+        "3": 0,
+        "4": 41,
+        "5": 64,
+        "6": 117
+      },
+      "projection_max_error_pixels": 7.036279215872012e-05,
+      "identity_review_frames": [],
+      "review_frames": [
+        97,
+        184,
+        271,
+        358,
+        445,
+        533
+      ],
+      "mediapipe": {
+        "at_least_one_pct": 81.11658456486043,
+        "windows_no_imputation": 243,
+        "windows_with_baseline_imputation": 525
+      }
+    },
+    "2021-08-12_13-45-31-66-2": {
+      "stem": "2021-08-12_13-45-31-66-2",
+      "split": "val",
+      "location": "Interface_number_2",
+      "frames": 601,
+      "annotation_frames": 601,
+      "fps": 16.0,
+      "video_sha256": "aa911b91e63c38c2df97c48afddd64f2cbaaef8acb797fba89cc75a0599189b0",
+      "annotation_sha256": "449f50ce1282539fc923f05b54944aa9f86016218ab91391b61fa1deb796c30e",
+      "landmarks_sha256": "8a27fa44073432495a540b23085d1b695aafff1c795e4d2ede0d9e577eb95d2a",
+      "audit_sha256": "5296aa3bfcad90338d9a55d0cc4c3fa03dd06a6a71c57a59bb2242ea67f557d0",
+      "input_pixel_hashes_verified": 601,
+      "inference_source": "results_wilor\\comparison_hard_validation\\wilor.json",
+      "saved_run_sha256": "08413f9296459140947786767f7f523e7a38e05108ee6c286ef39f210abe9364",
+      "export_wall_seconds": 2.7921232999999575,
+      "inference_seconds": 98.53253699997003,
+      "mean_inference_ms": 163.94764891841936,
+      "raw_detections": 713,
+      "selected_detections": 676,
+      "filtered_frames": 33,
+      "frames_by_detection_count": {
+        "0": 65,
+        "1": 396,
+        "2": 140
+      },
+      "at_least_one_pct": 89.18469217970049,
+      "two_hands_pct": 23.294509151414307,
+      "shapes": {
+        "coords": [
+          601,
+          126
+        ],
+        "presence": [
+          601,
+          2
+        ],
+        "confidence": [
+          601,
+          2
+        ],
+        "labels": [
+          601
+        ]
+      },
+      "all_finite": true,
+      "missing_hand_zero_verified": true,
+      "wrist_centering_verified": true,
+      "possible_side_swap_candidates": [
+        {
+          "frame": 303,
+          "direct_cost": 0.5883697271347046,
+          "crossed_cost": 0.2526397109031677
+        }
+      ],
+      "observed_hand_frames": 676,
+      "imputation_policy": "single_observed_hand",
+      "zero_observed_frames_preserved": 65,
+      "fills_only_original_one_hand_frames": true,
+      "windows_no_imputation": 211,
+      "windows_with_imputation": 211,
+      "windows_with_baseline_imputation": 522,
+      "imputed_hand_frames": 392,
+      "imputed_fraction_of_missing_hand_frames": 0.7452471482889734,
+      "longest_imputed_gap_frames": [
+        16,
+        18
+      ],
+      "longest_imputed_gap_seconds": [
+        1.0,
+        1.125
+      ],
+      "all_observed_camera_depths_positive": true,
+      "label_counts": {
+        "0": 298,
+        "1": 59,
+        "2": 6,
+        "3": 67,
+        "4": 63,
+        "5": 87,
+        "6": 21
+      },
+      "projection_max_error_pixels": 9.773389640720958e-05,
+      "identity_review_frames": [
+        302,
+        303
+      ],
+      "review_frames": [
+        70,
+        154,
+        239,
+        323,
+        408,
+        493
+      ],
+      "mediapipe": {
+        "at_least_one_pct": 36.938435940099836,
+        "windows_no_imputation": 0,
+        "windows_with_baseline_imputation": 494
+      }
+    }
+  },
+  "loader_checks": {
+    "without_imputation": {
+      "train_only_scaler_verified": true,
+      "windows": {
+        "train": 1650,
+        "val": 211
+      }
+    },
+    "with_imputation": {
+      "train_only_scaler_verified": true,
+      "windows": {
+        "train": 1650,
+        "val": 211
+      },
+      "cnn_forward": {
+        "input_shape": [
+          4,
+          48,
+          126
+        ],
+        "target_shape": [
+          4
+        ],
+        "output_shape": [
+          4,
+          7
+        ],
+        "finite": true,
+        "optimizer_steps": 0
+      }
+    }
+  },
+  "cache_manifest_sha256": "0fbe02d50140ac3e64dde7e540d060bc5ce7ab5bf1489325ca2e33527d3fcc45",
+  "canonical_split_modified": false,
+  "anatomical_identity_ground_truth_available": false,
+  "training_performed": false,
+  "imputation_policy": "single_observed_hand"
+}

@@ -3,12 +3,14 @@
 Thứ tự xử lý mỗi video:
   1. (tùy chọn) nội suy tuyến tính các khoảng mất tay ở giữa chuỗi, từng tay riêng;
      khung nội suy được bật cờ có tay và có cờ imputation; khoảng đầu/cuối giữ 0, cờ = 0.
+     Cache WiLoR tự dùng quy tắc chỉ bù tay thiếu ở khung gốc có đúng 1 tay quan sát.
   2. chuẩn hóa / tạo biểu diễn đặc trưng (6 biểu diễn, xem FEATURE_SETS).
   3. StandardScaler fit trên MỌI khung của tập train, áp cho val/test.
   4. cửa sổ trượt độ dài T, stride 1, nhãn = nhãn khung cuối; chỉ giữ cửa sổ mà
      mọi khung có ít nhất một tay (theo cờ có tay sau bước 1).
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,19 +57,52 @@ FEATURE_SETS = {
     "all": "norm_loc + bones + distances (276 chiều)",
 }
 
+IMPUTATION_POLICIES = ("baseline", "single_observed_hand", "short_gap")
+# short_gap: only interior gaps of at most this many frames (0.5 s at the 16 fps of METC).
+SHORT_GAP_FRAMES = 8
 
-def impute(coords: np.ndarray, presence: np.ndarray):
-    """Nội suy tuyến tính các khoảng thiếu NẰM GIỮA hai lần phát hiện, từng tay riêng."""
+
+def resolve_imputation_policy(landmark_dir, policy="auto"):
+    """Use the single-observation rule for WiLoR; retain reproduced MediaPipe behavior."""
+    if policy != "auto":
+        if policy not in IMPUTATION_POLICIES:
+            raise ValueError(f"Unknown imputation policy: {policy}")
+        return policy
+    manifest = Path(landmark_dir) / "manifest.json"
+    if manifest.is_file():
+        settings = json.loads(manifest.read_text(encoding="utf-8")).get("settings", {})
+        if settings.get("coordinate_source") == "joints_3d_model":
+            return "single_observed_hand"
+    return "baseline"
+
+
+def impute(coords: np.ndarray, presence: np.ndarray, *, policy="baseline"):
+    """Interpolate between real observations; optionally require one observed hand.
+
+    single_observed_hand fills only the missing slot of originally one-hand
+    frames. Zero-hand frames remain empty; eligibility and anchors are frozen
+    before filling either side. baseline preserves the reproduced experiments.
+    short_gap fills, per hand, only interior runs of at most SHORT_GAP_FRAMES
+    missing frames (zero-hand frames included); longer runs stay empty.
+    """
+    if policy not in IMPUTATION_POLICIES:
+        raise ValueError(f"Unknown imputation policy: {policy}")
     coords = coords.astype(np.float32, copy=True)
     presence = presence.astype(np.uint8, copy=True)
     flags = np.zeros_like(presence)
+    observed = presence > 0
+    eligible = observed.sum(axis=1) == 1
     t = np.arange(len(coords))
     for h in range(2):
-        valid = presence[:, h] > 0
+        valid = observed[:, h]
         if valid.sum() < 2 or valid.all():
             continue
         first, last = np.flatnonzero(valid)[[0, -1]]
         gap = (~valid) & (t > first) & (t < last)
+        if policy == "single_observed_hand":
+            gap &= eligible
+        elif policy == "short_gap":
+            gap &= _run_lengths(~valid) <= SHORT_GAP_FRAMES
         if not gap.any():
             continue
         block = coords[:, h * HAND_DIM : (h + 1) * HAND_DIM]
@@ -76,6 +111,18 @@ def impute(coords: np.ndarray, presence: np.ndarray):
         presence[gap, h] = 1
         flags[gap, h] = 1
     return coords, presence, flags
+
+
+def _run_lengths(mask):
+    """Length of the consecutive True run each element belongs to (0 where False)."""
+    mask = np.asarray(mask, bool)
+    lengths = np.zeros(len(mask), np.int64)
+    if not mask.any():
+        return lengths
+    edges = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))
+    for start, stop in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
+        lengths[start:stop] = stop - start
+    return lengths
 
 
 def _hands(coords):
@@ -137,10 +184,12 @@ def load_dataset(
     feature: str,
     use_imputation: bool,
     flags_as_features: bool = False,
+    imputation_policy: str = "auto",
 ):
-    """Trả về {'train'|'val'|'test': SplitData}, scaler (mean, scale)."""
+    """Load features; auto selects one-observed-hand filling for WiLoR manifests."""
     from sklearn.preprocessing import StandardScaler
 
+    policy = resolve_imputation_policy(landmark_dir, imputation_policy)
     raw = {}
     for part in ("train", "val", "test"):
         stems, feats, pres, labs = [], [], [], []
@@ -151,7 +200,7 @@ def load_dataset(
             if not (len(c) == len(p) == len(y)) or c.shape[1] != 126:
                 raise ValueError(f"Kích thước landmark không hợp lệ: {stem}")
             if use_imputation:
-                c, p, flags = impute(c, p)
+                c, p, flags = impute(c, p, policy=policy)
             else:
                 flags = np.zeros_like(p)
             x = featurize(c, p, feature)

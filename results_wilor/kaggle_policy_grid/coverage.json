@@ -1,0 +1,200 @@
+{
+  "coverage": {
+    "val": {
+      "mediapipe__baseline": {
+        "windows": 20421,
+        "total": 21034,
+        "coverage": 0.9708567081867453
+      },
+      "mediapipe__single_observed_hand": {
+        "windows": 8155,
+        "total": 21034,
+        "coverage": 0.3877056194732338
+      },
+      "mediapipe__short_gap": {
+        "windows": 17434,
+        "total": 21034,
+        "coverage": 0.8288485309498906
+      },
+      "wilor__baseline": {
+        "windows": 20631,
+        "total": 21034,
+        "coverage": 0.980840543881335
+      },
+      "wilor__single_observed_hand": {
+        "windows": 17739,
+        "total": 21034,
+        "coverage": 0.8433488637444138
+      },
+      "wilor__short_gap": {
+        "windows": 19501,
+        "total": 21034,
+        "coverage": 0.9271179994294951
+      }
+    },
+    "test": {
+      "mediapipe__baseline": {
+        "windows": 41276,
+        "total": 42138,
+        "coverage": 0.9795434050026105
+      },
+      "mediapipe__single_observed_hand": {
+        "windows": 11427,
+        "total": 42138,
+        "coverage": 0.27118040723337605
+      },
+      "mediapipe__short_gap": {
+        "windows": 30852,
+        "total": 42138,
+        "coverage": 0.7321657411362665
+      },
+      "wilor__baseline": {
+        "windows": 41876,
+        "total": 42138,
+        "coverage": 0.9937823342351322
+      },
+      "wilor__single_observed_hand": {
+        "windows": 32394,
+        "total": 42138,
+        "coverage": 0.7687597892638474
+      },
+      "wilor__short_gap": {
+        "windows": 39017,
+        "total": 42138,
+        "coverage": 0.9259338364421662
+      }
+    }
+  },
+  "per_class_coverage": {
+    "val": {
+      "mediapipe__baseline": [
+        0.9263,
+        0.9654,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mediapipe__single_observed_hand": [
+        0.2457,
+        0.3397,
+        0.4396,
+        0.3459,
+        0.348,
+        0.154,
+        0.8514
+      ],
+      "mediapipe__short_gap": [
+        0.6928,
+        0.8045,
+        0.9568,
+        0.9074,
+        0.8094,
+        0.868,
+        0.9902
+      ],
+      "wilor__baseline": [
+        0.9472,
+        0.9904,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "wilor__single_observed_hand": [
+        0.7099,
+        0.8078,
+        0.9891,
+        0.8907,
+        0.8321,
+        0.8989,
+        0.9951
+      ],
+      "wilor__short_gap": [
+        0.832,
+        0.8662,
+        1.0,
+        1.0,
+        0.9985,
+        1.0,
+        1.0
+      ]
+    },
+    "test": {
+      "mediapipe__baseline": [
+        0.9541,
+        0.9679,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9844
+      ],
+      "mediapipe__single_observed_hand": [
+        0.1571,
+        0.1808,
+        0.4296,
+        0.248,
+        0.3189,
+        0.1742,
+        0.5845
+      ],
+      "mediapipe__short_gap": [
+        0.5982,
+        0.6617,
+        0.9242,
+        0.7838,
+        0.7042,
+        0.7738,
+        0.9105
+      ],
+      "wilor__baseline": [
+        0.9899,
+        0.9902,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9853
+      ],
+      "wilor__single_observed_hand": [
+        0.6513,
+        0.6902,
+        0.9499,
+        0.7449,
+        0.8552,
+        0.8283,
+        0.8894
+      ],
+      "wilor__short_gap": [
+        0.8331,
+        0.8585,
+        1.0,
+        0.9834,
+        1.0,
+        1.0,
+        0.9853
+      ]
+    }
+  },
+  "train_window_class_counts": [
+    45171,
+    16570,
+    19421,
+    17459,
+    14540,
+    16485,
+    19197
+  ],
+  "fallback_majority_class": 0,
+  "inputs": {
+    "protocol_sha256": "0755ba640c5bd3d297d25eac5ec25ffe3c79df66f38ded30b07f848286b64d0a",
+    "policy_grid_sha256": "01ecc7de2e5012ca8b8c1fcde69ce5d5637638a6cc1fe613dc44256c77c3f261",
+    "data_py_sha256": "19e4f6b2279308a468ecbf419cc9bd5e75d45b65f82a3130bba4e26be11110f2",
+    "mediapipe_manifest_sha256": "de748a523ad6e9f09f1a88bfa88eff4ecbddfe4251dd6634a4b123526c332499",
+    "wilor_manifest_sha256": "2bac69573fbc6e32590c6a40abf85c814015700707002359b6141fcde78b9304",
+    "split_sha256": "428ccae21f27dbca212ab92342e3cf7c45ec3c2673bc1e5202aa9d849dbf1f8a"
+  }
+}

@@ -183,6 +183,13 @@ Bước prepare giải mã một lần thành mảng lossless trong `.runtime/` 
 cục bộ, không được Git theo dõi; cần sao chép cùng HTML nếu chuyển kết quả
 sang máy khác. Số detection không phải độ chính xác khớp.
 
+## Chuẩn bị cache cho CNN
+
+Đã có bộ xuất cache quan sát thật tương thích với `reproduction.data`, kiểm tra
+thứ tự khớp/chiều tọa độ và công cụ audit cửa sổ CNN. Xem
+[định dạng, lệnh pilot và kiểm tra](CNN_CACHE.md). Cache WiLoR nằm riêng tại
+`data/landmarks_wilor_pilot/`; chưa thay đầu vào hoặc kết quả baseline MediaPipe.
+
 ## Giữ độc lập với baseline
 
 Không thay landmark, model, dữ liệu chia tập hoặc kết quả `results_repro/`.

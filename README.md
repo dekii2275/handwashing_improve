@@ -70,13 +70,20 @@ và [hướng dẫn mã baseline](reproduction/README.md).
 
 ## Thử bộ trích xuất WiLoR
 
+**Chạy trên Kaggle (GPU T4 x2):**
+[01 trích xuất WiLoR song song 2 GPU](kaggle/01_extract_wilor.ipynb),
+[02 train CNN](kaggle/02_train_cnn.ipynb),
+[03 chính sách nội suy × extractor](kaggle/03_policy_grid.ipynb) và
+[hướng dẫn gói upload](kaggle/README.md). Gói được tạo bằng `kaggle/build_bundle.py`
+vào `dist/kaggle_bundle/` (không theo dõi bằng Git). Không chạy batch/training trên laptop.
+
 Mã chính thức ở `third_party/WiLoR` dưới dạng Git submodule, cố định phiên bản.
 Xem [hướng dẫn chuẩn bị WiLoR](integrations/wilor/README.md) để tải trọng số,
 kiểm tra tài nguyên và chuẩn bị môi trường. Đã chạy suy luận thật trên ảnh mẫu
 và 8 khung video rửa tay; xem [báo cáo](integrations/wilor/SMOKE_TEST.md).
 Đã so sánh hai bộ trích xuất trên cùng 601 khung của một video validation khó;
 xem [kết quả và ảnh ghép](results_wilor/comparison_hard_validation/REPORT.md).
-Phần này tách khỏi baseline MediaPipe, chưa huấn luyện CNN với landmark WiLoR.
+Phần này tách khỏi baseline MediaPipe.
 
 Đã bổ sung bộ lọc **giữ confidence cao nhất cho mỗi nhãn Left/Right**, kể cả
 khung có đúng hai detection cùng nhãn. Khung 0–1 detection hoặc một Left và một
@@ -88,6 +95,34 @@ Xem [báo cáo v4](results_wilor/filtered_hard_validation_v4/REPORT.md),
 và [hướng dẫn chạy bộ lọc](integrations/wilor/README.md#giữ-confidence-cao-nhất-cho-mỗi-nhãn-tay).
 Ảnh, JSON và CSV được lưu trong thư mục kết quả; MP4 có thể dựng lại từ
 video gốc theo hướng dẫn. Các bản thử nghiệm cũ được giữ cục bộ.
+
+Đã bổ sung bước xuất cache WiLoR cho CNN: giữ 126 tọa độ 3D và cờ quan sát thật,
+không nội suy trong cache; chuẩn hóa vị trí thực hiện bởi tiền xử lý baseline.
+Xem [hướng dẫn chuẩn bị](integrations/wilor/CNN_CACHE.md) và
+[báo cáo thử ba video](results_wilor/cnn_cache_single_hand/REPORT.md).
+WiLoR chỉ bù tay còn thiếu ở khung có đúng một tay quan sát; khung 0 tay giữ trống.
+Xem [video trước/sau theo quy tắc này](results_wilor/imputation_single_hand/index.html).
+
+## Kết quả WiLoR → CNN trên Kaggle
+
+Cả 212 video đã được trích bằng WiLoR trên Kaggle; CNN giữ cấu hình bài báo, 5 seed.
+
+1. [Lần 1](results_wilor/kaggle_cnn_wilor/REPORT.md): nội suy "chỉ bù khi còn 1 tay"
+   đạt 76,98 / 77,53 (accuracy / macro-F1) nhưng chỉ trên 76,9% số cửa sổ test, nên
+   chưa so sánh công bằng với MediaPipe (98%).
+2. [Lần 2](results_wilor/kaggle_policy_grid/REPORT.md), theo
+   [giao thức khóa trước](integrations/wilor/POLICY_PROTOCOL.md): 2 extractor × 3 chính
+   sách nội suy, chấm mọi ô trên **cùng 42.138 cửa sổ test**, cửa sổ không tạo được
+   tính là sai, chính sách chọn bằng validation.
+
+| Tập test chung, chấm nghiêm | Phủ | Accuracy (%) | Macro-F1 (%) |
+|---|---:|---:|---:|
+| MediaPipe + nội suy baseline | 98,0% | 66,97 ± 0,70 | 67,73 ± 0,71 |
+| WiLoR + nội suy baseline | 99,4% | 75,70 ± 0,98 | 76,33 ± 0,97 |
+
+Chênh lệch macro-F1 +8,60 điểm (CI95 bootstrap theo video: +6,14 đến +11,32;
+tốt hơn ở 37/43 video). Test đã được xem ở lần 1 trước khi khóa giao thức; chưa tách
+riêng ảnh hưởng của bộ phát hiện và của biểu diễn 3D.
 
 ## Quy ước phát triển
 
@@ -103,10 +138,11 @@ Git lưu văn bản với LF và launcher Windows với CRLF theo `.gitattribute
 ```
 
 Sửa định dạng bằng `ruff format .`. GitHub Actions chạy lint, kiểm tra định dạng
-và 32 kiểm thử trên Windows/Python 3.11 với PyTorch CPU; không cần video hoặc GPU
+và toàn bộ kiểm thử trên Windows/Python 3.11 với PyTorch CPU; không cần video hoặc GPU
 cho bộ kiểm thử này. CI không huấn luyện lại hoặc đánh giá lại kết quả baseline.
-Một job riêng kiểm tra cú pháp adapter, các CLI và 23 ca kiểm thử bộ lọc trên
-Python 3.10 với NumPy 1.23.5; không tải trọng số hoặc yêu cầu MANO/GPU.
+Một job riêng kiểm tra cú pháp adapter, các CLI và kiểm thử `integrations/wilor/tests`
+trên Python 3.10 chỉ với NumPy 1.23.5; ca cần torch, sklearn hoặc submodule WiLoR tự
+bỏ qua. Không tải trọng số hoặc yêu cầu MANO/GPU.
 
 Git theo dõi mã nguồn, bài gốc, manifest và metric baseline JSON/CSV.
 Phần WiLoR có mã tích hợp, submodule, báo cáo, ảnh và JSON kết quả so sánh.

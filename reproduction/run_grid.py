@@ -25,7 +25,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from reproduction.common import LANDMARK_DIR, RESULTS_DIR, load_split  # noqa: E402
-from reproduction.data import FEATURE_SETS  # noqa: E402
+from reproduction.data import FEATURE_SETS, resolve_imputation_policy  # noqa: E402
 from reproduction.train import PAPER_BEST, TRAIN_DEFAULTS, get_device, run_id, train_one  # noqa: E402
 
 
@@ -91,6 +91,10 @@ def main():
         cfgs = paper_best(a.arch, a.seeds, a.epochs)
     else:
         cfgs = [c for s in a.seeds for c in full_grid(a.arch, s, tuple(a.cnn_layers), a.epochs)]
+    policy = resolve_imputation_policy(a.landmarks)
+    if policy != "baseline":
+        for cfg in cfgs:
+            cfg["imputation_policy"] = policy
     # gom theo (biểu diễn, nội suy) để chỉ nạp dữ liệu một lần cho mỗi nhóm
     cfgs.sort(key=lambda c: (c["feature"], c["impute"], c["arch"], c["T"]))
     todo = [c for c in cfgs if not (a.out / run_id(c) / "done.json").exists()]

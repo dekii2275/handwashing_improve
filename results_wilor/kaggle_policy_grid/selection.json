@@ -1,0 +1,17 @@
+{
+  "rule": "highest mean validation macro-F1 under the strict rule (protocol)",
+  "selected": {
+    "mediapipe": "baseline",
+    "wilor": "baseline"
+  },
+  "validation_strict_macro_f1": {
+    "mediapipe__baseline": 0.7452193883345413,
+    "mediapipe__single_observed_hand": 0.4135605825108465,
+    "mediapipe__short_gap": 0.6960808275898425,
+    "wilor__baseline": 0.797468373968943,
+    "wilor__single_observed_hand": 0.7413785345577022,
+    "wilor__short_gap": 0.7819656506694281
+  },
+  "protocol_sha256": "0755ba640c5bd3d297d25eac5ec25ffe3c79df66f38ded30b07f848286b64d0a",
+  "test_metrics_computed_before_selection": false
+}

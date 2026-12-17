@@ -61,6 +61,12 @@ TRAIN_DEFAULTS = dict(
 )
 
 
+def write_json(path, value, indent=2):
+    temporary = path.with_name(path.name + ".part")
+    temporary.write_text(json.dumps(value, indent=indent, allow_nan=False), encoding="utf-8")
+    temporary.replace(path)
+
+
 def run_id(cfg: dict) -> str:
     imp = "imp" if cfg["impute"] else "noimp"
     if cfg["arch"] == "cnn":
@@ -70,6 +76,8 @@ def run_id(cfg: dict) -> str:
     else:
         arch = f"{cfg['arch']}_h{cfg['hidden']}_l{cfg['layers']}"
     extra = "_flags" if cfg.get("flags_as_features") else ""
+    if cfg["impute"] and cfg.get("imputation_policy", "baseline") != "baseline":
+        extra += "_" + cfg["imputation_policy"]
     ep = "" if cfg["epochs"] == 100 else f"_e{cfg['epochs']}"
     return f"{arch}__{cfg['feature']}_{imp}_T{cfg['T']}{extra}{ep}__s{cfg['seed']}"
 
@@ -107,11 +115,16 @@ def predict(model, wt, batch_size=1024):
     out = []
     with torch.no_grad():
         for x, _ in wt.batches(batch_size):
-            out.append(torch.softmax(model(x).float(), dim=1))
+            prob = torch.softmax(model(x).float(), dim=1)
+            if not torch.isfinite(prob).all():
+                raise FloatingPointError("Nonfinite prediction probabilities")
+            out.append(prob)
     return torch.cat(out).cpu().numpy()
 
 
-def train_one(cfg: dict, datasets: dict, out_root: Path, device, amp=False, verbose=True):
+def train_one(
+    cfg: dict, datasets: dict, out_root: Path, device, amp=False, verbose=True, evaluate_test=True
+):
     """datasets: kết quả load_dataset cho đúng (feature, impute) của cfg."""
     import torch
     from torch import nn
@@ -121,11 +134,15 @@ def train_one(cfg: dict, datasets: dict, out_root: Path, device, amp=False, verb
 
     out = Path(out_root) / run_id(cfg)
     if (out / "done.json").exists():
-        return json.loads((out / "done.json").read_text(encoding="utf-8"))
+        previous = json.loads((out / "done.json").read_text(encoding="utf-8"))
+        if previous.get("evaluate_test", True) != evaluate_test:
+            raise ValueError("Completed run uses a different test-evaluation mode")
+        return previous
     out.mkdir(parents=True, exist_ok=True)
     set_seed(cfg["seed"])
 
-    parts = {k: WindowTensor(v, cfg["T"], device) for k, v in datasets.items()}
+    selected_parts = ("train", "val", "test") if evaluate_test else ("train", "val")
+    parts = {k: WindowTensor(datasets[k], cfg["T"], device) for k in selected_parts}
     if min(len(w) for w in parts.values()) == 0:
         raise RuntimeError(f"Tập con rỗng sau khi lọc cửa sổ: {run_id(cfg)}")
     input_dim = parts["train"].frames.shape[1]
@@ -143,8 +160,9 @@ def train_one(cfg: dict, datasets: dict, out_root: Path, device, amp=False, verb
         "device": str(device),
         "torch": torch.__version__,
         "amp": amp,
+        "evaluate_test": evaluate_test,
     }
-    (out / "config.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    write_json(out / "config.json", info)
     if verbose:
         print(f"== {run_id(cfg)} | windows {info['windows']} | params {n_params}", flush=True)
 
@@ -157,6 +175,8 @@ def train_one(cfg: dict, datasets: dict, out_root: Path, device, amp=False, verb
             opt.zero_grad(set_to_none=True)
             with torch.autocast(device.type, enabled=amp):
                 loss = loss_fn(model(x), y)
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"Nonfinite training loss at epoch {epoch}")
             scaler.scale(loss).backward()
             scaler.step(opt)
             scaler.update()
@@ -182,7 +202,7 @@ def train_one(cfg: dict, datasets: dict, out_root: Path, device, amp=False, verb
                 f"best {best_f1:.4f}@{best_epoch} ({time.time() - t0:.0f}s)",
                 flush=True,
             )
-        (out / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
+        write_json(out / "history.json", history, indent=1)
 
     model.load_state_dict(best_state)
     torch.save({"state_dict": best_state, "epoch": best_epoch, "info": info}, out / "best_model.pt")
@@ -193,8 +213,9 @@ def train_one(cfg: dict, datasets: dict, out_root: Path, device, amp=False, verb
         "train_time_s": round(time.time() - t0, 1),
         "windows": info["windows"],
         "n_params": n_params,
+        "evaluate_test": evaluate_test,
     }
-    for part in ("val", "test"):
+    for part in ("val", "test") if evaluate_test else ("val",):
         w = parts[part]
         prob = predict(model, w)
         y = w.targets.cpu().numpy()
@@ -203,15 +224,20 @@ def train_one(cfg: dict, datasets: dict, out_root: Path, device, amp=False, verb
         np.savez_compressed(
             out / f"probs_{part}.npz",
             prob=prob.astype(np.float16),
+            pred=prob.argmax(1).astype(np.int16),
             y=y,
             video=stems[w.video_index],
             frame=w.local_end,
         )
-    (out / "done.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    write_json(out / "done.json", result)
     if verbose:
+        test_message = (
+            f" | TEST acc {result['test']['accuracy']:.4f} F1 {result['test']['macro_f1']:.4f}"
+            if evaluate_test
+            else " | validation only; test not evaluated"
+        )
         print(
-            f"  -> chọn epoch {best_epoch}: val F1 {result['val']['macro_f1']:.4f} | "
-            f"TEST acc {result['test']['accuracy']:.4f} F1 {result['test']['macro_f1']:.4f}",
+            f"  -> chọn epoch {best_epoch}: val F1 {result['val']['macro_f1']:.4f}{test_message}",
             flush=True,
         )
     del parts
@@ -271,7 +297,11 @@ def main():
         cfg["pooling"] = a.pooling
     cfg["flags_as_features"] = a.flags_as_features
 
-    from reproduction.data import load_dataset
+    from reproduction.data import load_dataset, resolve_imputation_policy
+
+    policy = resolve_imputation_policy(a.landmarks)
+    if policy != "baseline":
+        cfg["imputation_policy"] = policy
 
     device = get_device(a.allow_cpu)
     data, _ = load_dataset(

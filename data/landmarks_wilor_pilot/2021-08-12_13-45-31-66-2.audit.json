@@ -1,0 +1,481 @@
+{
+  "video_stem": "2021-08-12_13-45-31-66-2",
+  "rejections": [
+    {
+      "frame": 59,
+      "rejected": [
+        {
+          "source_index": 2,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 1,
+          "detector_score": 0.4904029965400696,
+          "kept_detector_score": 0.5019606351852417
+        },
+        {
+          "source_index": 3,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.4581016004085541,
+          "kept_detector_score": 0.6912407279014587
+        },
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "overlap_and_matching_joints",
+          "kept_source_index": 0,
+          "metrics": {
+            "iou": 0.9905856488283759,
+            "containment": 1.0,
+            "joint_distance": 0.01934761227042811,
+            "palm_distance": 0.010519433239501738,
+            "wrist_distance": 0.03173499321923731
+          }
+        }
+      ]
+    },
+    {
+      "frame": 107,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.4240492284297943,
+          "kept_detector_score": 0.6835797429084778
+        }
+      ]
+    },
+    {
+      "frame": 166,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.5001668930053711,
+          "kept_detector_score": 0.5627604722976685
+        }
+      ]
+    },
+    {
+      "frame": 177,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.5588340759277344,
+          "kept_detector_score": 0.6653607487678528
+        }
+      ]
+    },
+    {
+      "frame": 211,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.31987306475639343,
+          "kept_detector_score": 0.49779680371284485
+        }
+      ]
+    },
+    {
+      "frame": 264,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.4533528983592987,
+          "kept_detector_score": 0.49725791811943054
+        }
+      ]
+    },
+    {
+      "frame": 298,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.50847989320755,
+          "kept_detector_score": 0.5298081636428833
+        },
+        {
+          "source_index": 2,
+          "reason": "duplicate",
+          "rule": "near_identical_box_conflicting_side",
+          "kept_source_index": 0,
+          "metrics": {
+            "iou": 0.9825596905428838,
+            "containment": 1.0,
+            "joint_distance": 0.28163276307893736,
+            "palm_distance": 0.09780713194934391,
+            "wrist_distance": 0.23451621474283324
+          }
+        }
+      ]
+    },
+    {
+      "frame": 301,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.5039228200912476,
+          "kept_detector_score": 0.8415506482124329
+        }
+      ]
+    },
+    {
+      "frame": 304,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.543886661529541,
+          "kept_detector_score": 0.5998262763023376
+        }
+      ]
+    },
+    {
+      "frame": 312,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.4910386800765991,
+          "kept_detector_score": 0.5963858366012573
+        }
+      ]
+    },
+    {
+      "frame": 316,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.7450640797615051,
+          "kept_detector_score": 0.8092166185379028
+        }
+      ]
+    },
+    {
+      "frame": 320,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.7453689575195312,
+          "kept_detector_score": 0.8088877201080322
+        }
+      ]
+    },
+    {
+      "frame": 323,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.5950616002082825,
+          "kept_detector_score": 0.8338947296142578
+        }
+      ]
+    },
+    {
+      "frame": 327,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.687274158000946,
+          "kept_detector_score": 0.7678452730178833
+        }
+      ]
+    },
+    {
+      "frame": 331,
+      "rejected": [
+        {
+          "source_index": 2,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 1,
+          "detector_score": 0.35852277278900146,
+          "kept_detector_score": 0.4838497042655945
+        },
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "near_identical_box_conflicting_side",
+          "kept_source_index": 0,
+          "metrics": {
+            "iou": 0.9834221810174991,
+            "containment": 0.9927874491085217,
+            "joint_distance": 0.19993228169720573,
+            "palm_distance": 0.06767318322964717,
+            "wrist_distance": 0.11814475202026878
+          }
+        }
+      ]
+    },
+    {
+      "frame": 332,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.5417059659957886,
+          "kept_detector_score": 0.7624411582946777
+        }
+      ]
+    },
+    {
+      "frame": 333,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.7365708351135254,
+          "kept_detector_score": 0.8078106641769409
+        }
+      ]
+    },
+    {
+      "frame": 346,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.5887688398361206,
+          "kept_detector_score": 0.6181483864784241
+        }
+      ]
+    },
+    {
+      "frame": 428,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.47093665599823,
+          "kept_detector_score": 0.7175784111022949
+        }
+      ]
+    },
+    {
+      "frame": 434,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.7353976964950562,
+          "kept_detector_score": 0.7463275790214539
+        }
+      ]
+    },
+    {
+      "frame": 444,
+      "rejected": [
+        {
+          "source_index": 2,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.3088737428188324,
+          "kept_detector_score": 0.7529140114784241
+        }
+      ]
+    },
+    {
+      "frame": 453,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.41954803466796875,
+          "kept_detector_score": 0.6430270671844482
+        }
+      ]
+    },
+    {
+      "frame": 511,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.3920687735080719,
+          "kept_detector_score": 0.6140471696853638
+        }
+      ]
+    },
+    {
+      "frame": 531,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.4163803160190582,
+          "kept_detector_score": 0.532056987285614
+        }
+      ]
+    },
+    {
+      "frame": 534,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.36891359090805054,
+          "kept_detector_score": 0.5850095152854919
+        }
+      ]
+    },
+    {
+      "frame": 535,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.5089907050132751,
+          "kept_detector_score": 0.580079197883606
+        }
+      ]
+    },
+    {
+      "frame": 538,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.49812403321266174,
+          "kept_detector_score": 0.5759506821632385
+        }
+      ]
+    },
+    {
+      "frame": 539,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.4454355835914612,
+          "kept_detector_score": 0.4594052731990814
+        }
+      ]
+    },
+    {
+      "frame": 540,
+      "rejected": [
+        {
+          "source_index": 2,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 1,
+          "detector_score": 0.3226071298122406,
+          "kept_detector_score": 0.34401586651802063
+        }
+      ]
+    },
+    {
+      "frame": 545,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.3130573034286499,
+          "kept_detector_score": 0.6543212532997131
+        }
+      ]
+    },
+    {
+      "frame": 546,
+      "rejected": [
+        {
+          "source_index": 2,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 1,
+          "detector_score": 0.3767392933368683,
+          "kept_detector_score": 0.6361495852470398
+        }
+      ]
+    },
+    {
+      "frame": 547,
+      "rejected": [
+        {
+          "source_index": 1,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 0,
+          "detector_score": 0.4875105619430542,
+          "kept_detector_score": 0.7216211557388306
+        }
+      ]
+    },
+    {
+      "frame": 565,
+      "rejected": [
+        {
+          "source_index": 2,
+          "reason": "duplicate",
+          "rule": "same_side_lower_confidence",
+          "kept_source_index": 1,
+          "detector_score": 0.3411093056201935,
+          "kept_detector_score": 0.5125192999839783
+        }
+      ]
+    }
+  ]
+}

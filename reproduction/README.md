@@ -73,6 +73,12 @@ của `done.json`; không dùng ước lượng thời gian từ các thử nghi
 
 ## Các giả định cần công bố
 
+Khi dùng cache WiLoR có `coordinate_source=joints_3d_model` trong manifest, bộ đọc
+tự chọn `single_observed_hand`: chỉ nội suy tay thiếu ở khung có đúng 1 tay quan sát
+thật và đủ hai mốc trước/sau; khung 0 tay giữ trống. Cấu hình train/grid ghi chính
+sách này và dùng run ID riêng cho lượt có nội suy. Cache MediaPipe tiếp tục dùng
+quy trình baseline mô tả ở trên. Xem [hướng dẫn WiLoR](../integrations/wilor/CNN_CACHE.md).
+
 1. Danh sách chia video của tác giả không được công bố; cách chia hiện tại có
    thể khác tác giả. Năm seed đang dùng thay đổi huấn luyện, giữ nguyên chia tập.
 2. MediaPipe dùng Tasks HandLandmarker, chế độ VIDEO, ngưỡng 0,5, tối đa 2 tay.

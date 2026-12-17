@@ -1,0 +1,111 @@
+{
+  "run_id": "cnn_f64_k3_l2__norm_loc_imp_T48_single_observed_hand_e3__s42",
+  "config": {
+    "epochs": 3,
+    "lr": 0.001,
+    "batch_size": 256,
+    "seed": 42,
+    "pooling": "avg",
+    "flags_as_features": false,
+    "arch": "cnn",
+    "feature": "norm_loc",
+    "impute": true,
+    "T": 48,
+    "filters": 64,
+    "kernel": 3,
+    "layers": 2,
+    "imputation_policy": "single_observed_hand",
+    "data_manifest_sha256": "0fbe02d50140ac3e64dde7e540d060bc5ce7ab5bf1489325ca2e33527d3fcc45",
+    "split_sha256": "bd53032ff95d34e5a1d15a91502bc27a90c07e4ac428b30d46348af22a469020",
+    "data_source": "WiLoR_3D",
+    "test_evaluation": false
+  },
+  "selected_epoch": 3,
+  "train_time_s": 1.8,
+  "windows": {
+    "train": 1650,
+    "val": 211
+  },
+  "n_params": 41223,
+  "evaluate_test": false,
+  "val": {
+    "accuracy": 0.17535545023696683,
+    "macro_f1": 0.23207178977057683,
+    "balanced_accuracy": 0.4496103896103896,
+    "per_class_f1": [
+      0.0,
+      0.71875,
+      0.0,
+      0.0,
+      0.07547169811320754,
+      0.7619047619047619,
+      0.06837606837606838
+    ],
+    "confusion_matrix": [
+      [
+        0,
+        16,
+        0,
+        0,
+        44,
+        0,
+        86
+      ],
+      [
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        15
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        3,
+        8,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ]
+    ],
+    "n_windows": 211
+  }
+}

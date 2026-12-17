@@ -1,0 +1,35 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<title>WiLoR — xem khoảng nội suy dài</title><style>
+body{font:16px system-ui;max-width:1320px;margin:24px auto;padding:0 16px;line-height:1.6;color:#203047;background:#f5f7fa}
+video,img{width:100%;background:white;border-radius:8px}button{padding:9px 13px;margin:3px;cursor:pointer}
+table{border-collapse:collapse;background:white}td,th{padding:8px 18px;border-bottom:1px solid #ddd;text-align:left}
+a{color:#1760a8}.note{padding:12px 16px;background:#fff3d6;border-left:4px solid #e89b17}</style>
+<h1>Chỉ nội suy tay thiếu khi quan sát được đúng một tay</h1>
+<p>2021-06-30_12-44-02-9-1 · 1483 khung · 16 FPS. Khoảng thiếu ban đầu dài nhất: Left,
+khung <strong>90–133</strong>, từ 5.625s đến trước 8.375s.
+Hai mốc quan sát: khung 89 và 134.</p>
+<p><strong>Trái:</strong> quan sát thật sau lọc v4. <strong>Phải:</strong> áp dụng quy tắc mới.
+Xanh dương = Left quan sát, xanh lá = Right quan sát; <strong>cam nét đứt = khớp nội suy</strong>.</p>
+<p class="note"><strong>0 tay: giữ trống. 1 tay: chỉ nội suy tay còn thiếu nếu đủ hai mốc quan sát. 2 tay: giữ nguyên.</strong>
+Đã giữ nguyên 49/49 khung không có detection trong toàn video.
+Đoạn cận cảnh vẫn giữ khoảng thiếu ban đầu để đối chiếu với bản cũ.</p>
+<h2>Đoạn cận cảnh — có hai giây ngữ cảnh trước/sau</h2>
+<video id="focus" src="long_gap.mp4" controls loop preload="metadata" poster="frame_000107.jpg"></video>
+<p><button onclick="step(-1)">← 1 khung</button><button onclick="step(1)">1 khung →</button>
+<button onclick="v.playbackRate=.25">0,25×</button><button onclick="v.playbackRate=.5">0,5×</button>
+<button onclick="v.playbackRate=1">1×</button><button onclick="jump(89)">Mốc trước</button>
+<button onclick="jump(90)">Bắt đầu thiếu</button><button onclick="jump(133)">Cuối thiếu</button>
+<button onclick="jump(134)">Mốc sau</button> <span id="position"></span></p>
+<p class="note">Tọa độ 3D nội suy được lấy đúng từ hàm dùng trước CNN. Để đặt phần nội suy lên ảnh,
+camera ước lượng được nội suy thêm <strong>chỉ để vẽ</strong>; camera không phải đặc trưng CNN.
+Vì vậy vị trí khớp cam trên ảnh là minh họa, không phải detection mới hay ground truth.
+Nội suy này dùng cả mốc tương lai; chuyển động mượt không chứng minh đúng tư thế.</p>
+<details><summary>Toàn bộ video 92.69 giây</summary><video src="comparison.mp4" controls preload="metadata"></video></details>
+<h2>Hai mốc quan sát và bốn khung trong khoảng thiếu</h2><img src="contact_sheet.jpg" alt="Trước/sau nội suy tại sáu thời điểm">
+<h2>Mười đoạn thực sự được nội suy dài nhất</h2><table><tr><th>Tay</th><th>Khung</th><th>Số khung được bù</th><th>Giây</th></tr><tr><td>Right</td><td>308–325</td><td>18</td><td>1.125</td></tr><tr><td>Right</td><td>983–996</td><td>14</td><td>0.875</td></tr><tr><td>Right</td><td>41–52</td><td>12</td><td>0.750</td></tr><tr><td>Right</td><td>965–976</td><td>12</td><td>0.750</td></tr><tr><td>Left</td><td>280–290</td><td>11</td><td>0.688</td></tr><tr><td>Right</td><td>481–491</td><td>11</td><td>0.688</td></tr><tr><td>Right</td><td>929–939</td><td>11</td><td>0.688</td></tr><tr><td>Right</td><td>946–956</td><td>11</td><td>0.688</td></tr><tr><td>Right</td><td>18–27</td><td>10</td><td>0.625</td></tr><tr><td>Right</td><td>757–766</td><td>10</td><td>0.625</td></tr></table>
+<p><a href="summary.json">Thống kê và kiểm tra</a> · <a href="cnn_coordinate_trace.json">Tọa độ 3D thực đưa vào tiền xử lý CNN</a></p>
+<script>const v=document.getElementById('focus'),fps=16.0,offset=58,last=165;v.playbackRate=.5;
+function jump(i){v.pause();v.currentTime=(Math.max(offset,Math.min(last,i))-offset+.05)/fps}
+function step(n){jump(offset+Math.floor(v.currentTime*fps)+n)}
+v.addEventListener('timeupdate',()=>{let i=Math.min(last,offset+Math.floor(v.currentTime*fps));document.getElementById('position').textContent='Khung '+i+' · '+(i/fps).toFixed(3)+'s';});
+</script></html>

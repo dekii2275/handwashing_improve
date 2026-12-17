@@ -40,6 +40,8 @@ htmlcov/
 # Recovery archive, temporary work and logs
 /_archive/
 /scratch/
+/dist/
+/Claude outputs/
 *.log
 /logs/
 
