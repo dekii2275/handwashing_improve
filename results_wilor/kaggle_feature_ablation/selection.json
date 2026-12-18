@@ -1,0 +1,51 @@
+{
+  "protocol_sha256": "f8393b8076b30ba97d1ec0bd637c0a7c3284d88bdd4f3481b37e413701bf51d0",
+  "rule": "highest mean validation strict macro-F1 (5 seeds)",
+  "best_variant": "base_vel_inter",
+  "validation_strict_macro_f1": {
+    "base": 0.7970019922928288,
+    "base_vel": 0.8009722913772226,
+    "base_inter": 0.8131809978014397,
+    "base_vel_inter": 0.8166896905450199,
+    "geom_full": 0.8103306574694289
+  },
+  "postprocess_selection": {
+    "base": {
+      "online": {
+        "id": "ema__alpha=0.15",
+        "method": "ema",
+        "params": {
+          "alpha": 0.15
+        },
+        "val_strict_macro_f1": 0.80395648403022
+      },
+      "offline": {
+        "id": "viterbi_train__lam=5.0",
+        "method": "viterbi_train",
+        "params": {
+          "lam": 5.0
+        },
+        "val_strict_macro_f1": 0.8108879975349799
+      }
+    },
+    "base_vel_inter": {
+      "online": {
+        "id": "causal_hmm_train__lam=1.0",
+        "method": "causal_hmm_train",
+        "params": {
+          "lam": 1.0
+        },
+        "val_strict_macro_f1": 0.8222666985646663
+      },
+      "offline": {
+        "id": "centered_ma__window=65",
+        "method": "centered_ma",
+        "params": {
+          "window": 65
+        },
+        "val_strict_macro_f1": 0.8238311432079206
+      }
+    }
+  },
+  "test_metrics_computed_before_selection": false
+}

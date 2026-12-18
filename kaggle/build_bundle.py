@@ -458,10 +458,196 @@ display(Markdown((GRID / "report/REPORT.md").read_text(encoding="utf-8")))
 display(FileLink(str(ARCHIVE)))
 """),
     ]
+    postprocess_cells = [
+        markdown(
+            """# WiLoR → CNN trên Kaggle
+
+## 04 — Hậu xử lý chuỗi thời gian (không train lại, chỉ cần CPU)
+**Settings:** Accelerator = **None (CPU)**, Internet = **Off** (hoặc On đều được).
+**Add Input:** `handwashing_code.zip` (bản mới), `handwashing_reference.zip` và output của notebook 03 (`policy-grid-results.zip`). Không cần video gốc, cache WiLoR, weights WiLoR hay MANO.
+
+Quét hai nhánh hậu xử lý — **Online/Causal** (không nhìn tương lai) và **Offline/Non-causal** (toàn video) — trên `probs_val.npz` của 5 seed `wilor__baseline`, khóa lựa chọn vào `selection.json` trước khi đánh giá trên 42.138 cửa sổ test với bootstrap CI95 theo video (10.000 lần). Thời gian chạy khoảng dưới 1 phút.
+"""
+        ),
+        code("""
+REFERENCE_ROOT = None  # tự tìm qua reference_package.json
+POLICY_GRID_ARCHIVE = None  # tự tìm policy-grid-results.zip trong /kaggle/input; đặt đường dẫn nếu có nhiều bản
+STAGE = "postprocess"
+"""),
+        code(loader(manifest_hash)),
+        code("""
+import sys
+
+mounted = B["mount_inputs"](PROJECT, STAGE, reference_override=REFERENCE_ROOT)
+PYTHON = Path(sys.executable)
+
+
+def run(module, *args):
+    return B["run_module"](PYTHON, PROJECT, module, *args)
+
+
+print("Input:", mounted)
+print("Python (CPU, không cài thêm gói):", PYTHON)
+"""),
+        markdown(
+            "## Giao thức đã khóa\nIn nguyên văn `POSTPROCESS_PROTOCOL.md` và SHA-256. Mọi tệp kết quả đều ghi hash này."
+        ),
+        code("""
+from IPython.display import FileLink, Markdown, display
+
+PROTOCOL = PROJECT / "integrations/wilor/POSTPROCESS_PROTOCOL.md"
+print("SHA-256:", B["sha256"](PROTOCOL))
+display(Markdown(PROTOCOL.read_text(encoding="utf-8")))
+"""),
+        markdown(
+            "## Chạy chọn hậu xử lý trên validation và đánh giá test\n"
+            "Tự động tìm `policy-grid-results.zip` từ output của notebook 03. Không huấn luyện lại, giữ nguyên độ phủ 99,4% trên test."
+        ),
+        code("""
+import zipfile as _zf
+
+if POLICY_GRID_ARCHIVE:
+    SOURCE = Path(POLICY_GRID_ARCHIVE)
+else:
+    found = sorted(Path("/kaggle/input").rglob("policy-grid-results.zip"))
+    assert len(found) == 1, f"Cần đúng 1 policy-grid-results.zip trong Input, tìm thấy: {found}"
+    SOURCE = found[0]
+
+OUT = Path("/kaggle/working/postprocess")
+print("Nguồn xác suất:", SOURCE)
+run("integrations.wilor.postprocess", "--source", SOURCE, "--out", OUT)
+
+ZIP_OUT = Path("/kaggle/working/postprocess-results.zip")
+with _zf.ZipFile(ZIP_OUT, "w", compression=_zf.ZIP_DEFLATED) as zf:
+    for item in sorted(OUT.glob("*")):
+        if item.is_file():
+            zf.write(item, item.name)
+display(Markdown((OUT / "REPORT.md").read_text(encoding="utf-8")))
+display(FileLink(str(ZIP_OUT)))
+"""),
+    ]
+    feature_cells = [
+        markdown(
+            intro
+            + """
+## 05 — Tối ưu đặc trưng đầu vào (Bước 4) trên `wilor__baseline`
+**Settings:** Accelerator = **GPU T4 x2**, Internet = **On**. Add Input: `handwashing_code.zip` (bản mới), `handwashing_data.zip`, `handwashing_reference.zip` và output của (các) phiên notebook 01. Không cần weights WiLoR hoặc MANO.
+
+Ablation 5 biến thể đặc trưng (`base`, `base_vel`, `base_inter`, `base_vel_inter`, `geom_full`) × 5 seed = **25 lượt train song song trên 2 GPU** (giữ nguyên `PaperCNN`, nội suy `baseline` và độ phủ 99,4%). Sau đó tự động chọn biến thể tốt nhất trên validation, áp dụng hậu xử lý Bước 7 (Online/Offline) và kiểm định bootstrap CI95 (F1–F3) trên 42.138 cửa sổ test.
+"""
+        ),
+        code("""
+DATA_ROOT = None
+REFERENCE_ROOT = None
+MANO_FILE = None
+WEIGHTS_ROOT = None
+RESUME_ARCHIVE = None  # feature-ablation-results.zip của phiên trước nếu cần chạy tiếp; None = tự tìm
+TRAIN_WORKERS_PER_GPU = 2  # số tiến trình train đồng thời mỗi GPU
+STAGE = "train"
+AUDITED_WILOR_MANIFEST = "2bac69573fbc6e32590c6a40abf85c814015700707002359b6141fcde78b9304"
+assert 1 <= TRAIN_WORKERS_PER_GPU <= 3
+"""),
+        code(loader(manifest_hash)),
+        code(
+            common_setup
+            + """
+N_GPU = B["gpu_count"]()
+print("Số GPU:", N_GPU, "|", B["gpu_usage"]())
+"""
+        ),
+        code('run("integrations.wilor.kaggle_runtime", "--phase", "probe")'),
+        markdown(
+            "## Gộp cache WiLoR\nGộp 212 video từ output notebook 01 và xác minh khớp bản đã audit."
+        ),
+        code("""
+CACHE = Path("/kaggle/working/wilor_cache")
+FEAT = Path("/kaggle/working/feature_ablation")
+ARCHIVE = Path("/kaggle/working/feature-ablation-results.zip")
+LOGS = Path("/kaggle/working/logs")
+run("integrations.wilor.kaggle_runtime", "--phase", "merge", "--out", CACHE)
+merged = B["sha256"](CACHE / "manifest.json")
+print("Manifest WiLoR:", merged)
+if merged == AUDITED_WILOR_MANIFEST:
+    print("Trùng cache đã audit ở notebook 02.")
+else:
+    print("Khác cache notebook 02 → chạy audit đầy đủ.")
+    run("integrations.wilor.full_cache_audit", "--cache", CACHE, "--out", "/kaggle/working/audit")
+"""),
+        markdown("## Giao thức đã khóa\nIn nguyên văn `FEATURE_PROTOCOL.md` và SHA-256."),
+        code("""
+from IPython.display import FileLink, Markdown, display
+
+PROTOCOL = PROJECT / "integrations/wilor/FEATURE_PROTOCOL.md"
+print("SHA-256:", B["sha256"](PROTOCOL))
+display(Markdown(PROTOCOL.read_text(encoding="utf-8")))
+"""),
+        markdown(
+            "## Chuẩn bị tập chung U và khôi phục checkpoint (nếu có)\nTạo U cho validation/test và khôi phục lượt đã xong từ `feature-ablation-results.zip` nếu phiên trước bị ngắt."
+        ),
+        code("""
+FEAT_ARGS = ["--wilor-cache", CACHE, "--out", FEAT]
+run("integrations.wilor.feature_ablation", "--phase", "prepare", *FEAT_ARGS)
+resume = (
+    [Path(RESUME_ARCHIVE)]
+    if RESUME_ARCHIVE
+    else sorted(Path("/kaggle/input").rglob("feature-ablation-results.zip"))
+)
+assert len(resume) <= 1, f"Nhiều ZIP để tiếp tục, đặt RESUME_ARCHIVE: {resume}"
+if resume:
+    run("integrations.wilor.feature_ablation", "--phase", "restore", *FEAT_ARGS, "--archive", resume[0])
+"""),
+        markdown(
+            "## Train 5 biến thể × 5 seed song song trên các GPU\n25 lượt train chia đều cho `số GPU × TRAIN_WORKERS_PER_GPU` tiến trình; checkpoint cập nhật sau mỗi lượt xong."
+        ),
+        code("""
+SEEDS = [42, 100, 2026, 7, 1234]
+VARIANTS = ["base", "base_vel", "base_inter", "base_vel_inter", "geom_full"]
+items = [(v, s) for v in VARIANTS for s in SEEDS]
+jobs = []
+for gpu, chunk in B["assign_slots"](items, max(N_GPU, 1), TRAIN_WORKERS_PER_GPU):
+    commands = []
+    for v in dict.fromkeys(v for v, _ in chunk):
+        seeds = [s for v2, s in chunk if v2 == v]
+        commands.append([
+            "integrations.wilor.feature_ablation",
+            "--phase",
+            "train",
+            *FEAT_ARGS,
+            "--variant",
+            v,
+            "--seeds",
+            *seeds,
+            "--archive",
+            ARCHIVE,
+        ])
+    jobs.append((f"feat_gpu{gpu}_{len(jobs)}", gpu, commands))
+
+
+def feat_progress():
+    done = len(list((FEAT / "runs").glob("*/*/done.json")))
+    return f"Lượt train đã xong: {done}/{len(items)}"
+
+
+print(feat_progress())
+procs = B["launch"](PYTHON, PROJECT, jobs, LOGS, stagger_seconds=5)
+assert B["wait"](procs, every=120, progress=feat_progress), "Có lượt train lỗi — xem log ở trên."
+print(feat_progress())
+"""),
+        markdown(
+            "## Đánh giá theo giao thức (Bước 4 + Bước 7)\nChọn biến thể tốt nhất và tham số hậu xử lý chỉ trên validation → ghi `selection.json` → chấm test và kiểm định F1–F3."
+        ),
+        code("""
+run("integrations.wilor.feature_ablation", "--phase", "evaluate", *FEAT_ARGS, "--archive", ARCHIVE)
+display(Markdown((FEAT / "report/REPORT.md").read_text(encoding="utf-8")))
+display(FileLink(str(ARCHIVE)))
+"""),
+    ]
     for name, cells in (
         ("01_extract_wilor.ipynb", extract_cells),
         ("02_train_cnn.ipynb", train_cells),
         ("03_policy_grid.ipynb", grid_cells),
+        ("04_postprocess.ipynb", postprocess_cells),
+        ("05_feature_ablation.ipynb", feature_cells),
     ):
         value = {
             "cells": cells,

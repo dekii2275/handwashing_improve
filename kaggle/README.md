@@ -163,6 +163,39 @@ Kết quả: `/kaggle/working/policy_grid/report/REPORT.md`, `results.json`,
 Nếu phiên bị ngắt: gắn `policy-grid-results.zip` làm Input rồi chạy lại; lượt đã xong
 được khôi phục (kiểm tra hash giao thức/mã/cache) và bỏ qua.
 
+## 6. Notebook 04 — hậu xử lý chuỗi thời gian (chỉ CPU, không train lại)
+
+Giao thức khóa trước khi chạy: `integrations/wilor/POSTPROCESS_PROTOCOL.md`.
+
+Session options: **Accelerator = None (CPU)**, **Internet = Off** (hoặc On). Add Input:
+`handwashing_code.zip` (bản mới), `handwashing_reference.zip` và output của notebook 03
+(`policy-grid-results.zip`). Không cần video gốc, cache WiLoR, weights WiLoR hay MANO.
+
+- Quét hai nhánh độc lập trên `probs_val.npz` của 5 seed `wilor__baseline`:
+  - **Online / Causal** (không nhìn tương lai): `ema`, `causal_ma`, `causal_hmm_sticky`,
+    `causal_hmm_train`.
+  - **Offline / Non-causal** (toàn video): `centered_ma`, `majority_vote`, `ema_bidir`,
+    `viterbi_sticky`, `viterbi_train`.
+- Khóa lựa chọn tốt nhất mỗi nhánh vào `selection.json` trước khi chấm trên 42.138 cửa
+  sổ test (giữ nguyên độ phủ 99,4%, bootstrap CI95 theo video 10.000 lần cho P1–P3).
+- Kết quả: `/kaggle/working/postprocess/REPORT.md`, `results.json`, `selection.json`,
+  `val_grid.csv` và `postprocess-results.zip`. Thời gian chạy khoảng dưới 1 phút.
+
+## 7. Notebook 05 — tối ưu đặc trưng đầu vào (Bước 4) trên `wilor__baseline`
+
+Giao thức khóa trước khi chạy: `integrations/wilor/FEATURE_PROTOCOL.md`.
+
+Session options: **Accelerator = GPU T4 x2**, **Internet = On**. Add Input:
+`handwashing_code.zip` (bản mới), `handwashing_data.zip`, `handwashing_reference.zip`
+và output của notebook 01 (cache WiLoR 4 phần). Không cần weights WiLoR hoặc MANO.
+
+- Ablation 5 biến thể đặc trưng (`base`, `base_vel`, `base_inter`, `base_vel_inter`,
+  `geom_full`) × 5 seed = **25 lượt train** trên cùng `PaperCNN` và nội suy `baseline`.
+- Tự động chọn biến thể tốt nhất và tham số hậu xử lý Bước 7 trên validation, ghi
+  `selection.json`, rồi đánh giá kiểm định F1–F3 (bootstrap 10.000 lần theo video).
+- Kết quả: `/kaggle/working/feature_ablation/report/REPORT.md`, `results.json`,
+  `selection.json`, `variants.csv` và `feature-ablation-results.zip`.
+
 ## Môi trường và giới hạn kiểm chứng
 
 Môi trường Python 3.10 riêng trong `/tmp`, Torch 2.6.0+cu124/torchvision 0.21.0,

@@ -70,10 +70,12 @@ và [hướng dẫn mã baseline](reproduction/README.md).
 
 ## Thử bộ trích xuất WiLoR
 
-**Chạy trên Kaggle (GPU T4 x2):**
+**Chạy trên Kaggle (GPU T4 x2 / CPU):**
 [01 trích xuất WiLoR song song 2 GPU](kaggle/01_extract_wilor.ipynb),
 [02 train CNN](kaggle/02_train_cnn.ipynb),
-[03 chính sách nội suy × extractor](kaggle/03_policy_grid.ipynb) và
+[03 chính sách nội suy × extractor](kaggle/03_policy_grid.ipynb),
+[04 hậu xử lý chuỗi thời gian (CPU)](kaggle/04_postprocess.ipynb),
+[05 ablation đặc trưng đầu vào](kaggle/05_feature_ablation.ipynb) và
 [hướng dẫn gói upload](kaggle/README.md). Gói được tạo bằng `kaggle/build_bundle.py`
 vào `dist/kaggle_bundle/` (không theo dõi bằng Git). Không chạy batch/training trên laptop.
 
@@ -123,6 +125,23 @@ Cả 212 video đã được trích bằng WiLoR trên Kaggle; CNN giữ cấu h
 Chênh lệch macro-F1 +8,60 điểm (CI95 bootstrap theo video: +6,14 đến +11,32;
 tốt hơn ở 37/43 video). Test đã được xem ở lần 1 trước khi khóa giao thức; chưa tách
 riêng ảnh hưởng của bộ phát hiện và của biểu diễn 3D.
+3. [Lần 3 — Hậu xử lý chuỗi thời gian (NB 04)](results_wilor/kaggle_postprocess/REPORT.md),
+   theo [giao thức khóa trước](integrations/wilor/POSTPROCESS_PROTOCOL.md), không train lại,
+   giữ nguyên độ phủ 99,4%:
+   - **Online (realtime)**: `causal_hmm_train` ($\lambda=1{,}0$) đạt **76,22 / 76,85%**
+     (+0,51 Macro-F1, CI95 `[+0,09; +0,91]`, 28/43 video).
+   - **Offline (toàn video)**: `viterbi_train` ($\lambda=5{,}0$) đạt **77,12 / 77,77%**
+     (+1,43 Macro-F1, CI95 `[+0,98; +1,91]`, 34/43 video; ensemble 5 seed đạt **79,90%**).
+4. [Lần 4 — Ablation đặc trưng đầu vào + Hậu xử lý (NB 05)](results_wilor/kaggle_feature_ablation/REPORT.md),
+   theo [giao thức khóa trước](integrations/wilor/FEATURE_PROTOCOL.md), cố định `PaperCNN`:
+   - Biến thể chọn trên validation: **`base_vel_inter`** (290d: `norm_loc` + vận tốc $\Delta x$
+     + 22 chiều tương tác 2 tay 2D + $\Delta$tương tác + 6 cờ quan sát/nội suy/confidence) đạt
+     **77,26 / 77,58%** Raw (+1,56 Macro-F1 so với `base`, CI95 `[+0,33; +2,85]`, 29/43 video).
+   - Kết hợp hậu xử lý chọn trên validation: **Online 77,72 / 78,05%**, **Offline 78,10 / 78,45%**
+     (+2,43 so với `base` Raw, CI95 `[+1,09; +3,82]`, 31/43 video; vượt baseline MediaPipe **+10,72**
+     điểm Macro-F1; tham khảo ensemble 5 seed đạt **80,13%**).
+
+Xem bảng tổng hợp đầy đủ mọi giai đoạn tại [docs/RESULTS_SUMMARY.md](docs/RESULTS_SUMMARY.md).
 
 ## Quy ước phát triển
 

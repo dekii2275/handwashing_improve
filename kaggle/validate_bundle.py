@@ -39,7 +39,13 @@ def validate():
                 ast.parse(content.decode("utf-8-sig"), filename=name, feature_version=(3, 10))
         split = json.loads(archive.read("data/split_info.json"))
     cell_count = 0
-    for name in ("01_extract_wilor.ipynb", "02_train_cnn.ipynb", "03_policy_grid.ipynb"):
+    for name in (
+        "01_extract_wilor.ipynb",
+        "02_train_cnn.ipynb",
+        "03_policy_grid.ipynb",
+        "04_postprocess.ipynb",
+        "05_feature_ablation.ipynb",
+    ):
         notebook = json.loads((OUT / name).read_text(encoding="utf-8"))
         assert notebook["nbformat"] == 4
         assert len({cell["id"] for cell in notebook["cells"]}) == len(notebook["cells"])
@@ -55,11 +61,17 @@ def validate():
         assert built["code_manifest_sha256"] in joined
         assert 'Path("/kaggle/input").is_dir()' in joined
         assert "tempfile.gettempdir()" in joined
-        if name != "02_train_cnn.ipynb" or 'B["launch"]' in joined:
+        if name != "04_postprocess.ipynb" and (
+            name != "02_train_cnn.ipynb" or 'B["launch"]' in joined
+        ):
             assert 'B["launch"]' in joined and 'B["assign_slots"]' in joined, "multi-GPU launcher"
     with zipfile.ZipFile(OUT / "handwashing_code.zip") as archive:
         assert "integrations/wilor/POLICY_PROTOCOL.md" in archive.namelist()
         assert "integrations/wilor/policy_grid.py" in archive.namelist()
+        assert "integrations/wilor/POSTPROCESS_PROTOCOL.md" in archive.namelist()
+        assert "integrations/wilor/postprocess.py" in archive.namelist()
+        assert "integrations/wilor/FEATURE_PROTOCOL.md" in archive.namelist()
+        assert "integrations/wilor/feature_ablation.py" in archive.namelist()
     for filename in ("handwashing_data.zip", "handwashing_reference.zip", "wilor_weights.zip"):
         with zipfile.ZipFile(OUT / filename) as archive:
             assert archive.testzip() is None, filename

@@ -114,7 +114,6 @@ def mount_inputs(
     require_kaggle()
     project = Path(project)
     bundle = json.loads((project / "bundle_manifest.json").read_text())
-    raw_root = input_root("data_package.json", data_override, "handwashing_data.zip")
     reference = input_root(
         "reference_package.json", reference_override, "handwashing_reference.zip"
     )
@@ -126,7 +125,10 @@ def mount_inputs(
     for name, expected in bundle["reference_files"].items():
         if sha256(reference / name) != expected:
             raise ValueError(f"Reference file differs from the packaged version: {name}")
-    symlink_checked(raw_root / "data/raw", project / "data/raw")
+    raw_root = None
+    if stage != "postprocess":
+        raw_root = input_root("data_package.json", data_override, "handwashing_data.zip")
+        symlink_checked(raw_root / "data/raw", project / "data/raw")
     symlink_checked(reference / "data/landmarks_repro", project / "data/landmarks_repro")
     symlink_checked(reference / "results_repro", project / "results_repro")
     symlink_checked(
@@ -151,7 +153,11 @@ def mount_inputs(
             if source.stat().st_size != asset["bytes"] or sha256(source) != asset["sha256"]:
                 raise ValueError(f"Invalid WiLoR weight: {source.name}")
             symlink_checked(source, project / "third_party/WiLoR" / asset["path"])
-    return {"raw_root": str(raw_root), "reference_root": str(reference), "stage": stage}
+    return {
+        "raw_root": str(raw_root) if raw_root is not None else None,
+        "reference_root": str(reference),
+        "stage": stage,
+    }
 
 
 SYSTEM_PACKAGES = ("libglu1-mesa", "libgl1", "libegl1", "libopengl0")

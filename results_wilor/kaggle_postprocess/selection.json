@@ -1,0 +1,24 @@
+{
+  "protocol_sha256": "8fc966a2229d85325ed1b8481d962ed87097c3ff51f9cc6cc932e8dd35403c73",
+  "rule": "highest mean validation macro-F1 under strict rule (5 seeds)",
+  "raw_val_strict_macro_f1": 0.7974767749360931,
+  "best_online": {
+    "id": "causal_hmm_train__lam=1.0",
+    "method": "causal_hmm_train",
+    "params": {
+      "lam": 1.0
+    },
+    "val_strict_macro_f1": 0.803266166227736,
+    "val_strict_accuracy": 0.7898735380812019
+  },
+  "best_offline": {
+    "id": "viterbi_train__lam=5.0",
+    "method": "viterbi_train",
+    "params": {
+      "lam": 5.0
+    },
+    "val_strict_macro_f1": 0.8099754018985698,
+    "val_strict_accuracy": 0.7961871256061614
+  },
+  "test_metrics_computed_before_selection": false
+}
