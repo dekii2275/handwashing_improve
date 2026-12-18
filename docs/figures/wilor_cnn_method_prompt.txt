@@ -1,0 +1,32 @@
+Generated using the built-in image_gen tool.
+
+INITIAL GENERATION PROMPT
+
+Use case: scientific-educational.
+Create ONE polished, publication-quality methods figure for an academic journal article about skeleton-based handwashing movement recognition. All in-image labels in ENGLISH, exact spelling. Landscape high resolution, approximately 2.2:1 aspect ratio, pure white background. Flat vector-like technical illustration, sharp dark typography, thin precise arrows, restrained navy, teal, and muted orange, no gradients, no shadows, no decorative header, no watermark. Large readable labels, generous whitespace. Three aligned major panels labeled (a), (b), (c), connected left-to-right by clear arrows. Do not include performance numbers or fabricated measurements.
+
+(a) "Hand skeleton extraction"
+Show three small schematic RGB video frames of two hands rubbing above a sink, with an ellipsis indicating a video sequence; these are explicitly schematic illustrations, not claimed real dataset samples. Label "RGB video". Arrow to a compact box labeled "Pretrained WiLoR" with two clear internal steps "Hand detection" then "3D pose estimation + MANO". Below/next within panel, a small filter box "Detection filtering" with sublabel "Confidence and handedness". Finish with two anatomically plausible 21-joint hand skeletons, left in teal, right in muted orange, with clear joint dots and finger bones. Label "21 joints per hand" and "126 coordinates per frame". Only two hands, five fingers each. Frame-wise extraction, no mesh rendering stage or training of WiLoR.
+
+(b) "Temporal preprocessing"
+Three vertically arranged small operations with downward arrows:
+"Linear interpolation" with tiny plot of a temporal signal: solid observed points, dashed interpolated gap between past and future observations; legend "Observed" and "Interpolated".
+"Wrist-relative normalization" with small schematic of hand landmarks translated to a wrist origin. Sublabel "StandardScaler fitted on training data".
+"Sliding windows" with a clean time-by-feature matrix and a highlighted window. Labels "T = 48 frames", "D = 126", "Input: 48 × 126". Preserve time-axis interpretation. Interpolation uses observations on both sides of a gap, so add one understated line "Offline processing" at bottom of this panel.
+
+(c) "Temporal CNN classification"
+A clear compact vertical neural pipeline, with colored rectangles representing feature tensors rather than fake complex networks:
+"Conv1D + ReLU + Dropout" then another separate "Conv1D + ReLU + Dropout"; a common bracket annotation "64 filters · kernel 3 · dropout 0.2".
+Arrow to "Global average pooling".
+Arrow to "FC(64) + ReLU + Dropout".
+Arrow to "FC(7)".
+Arrow to seven compact class labels arranged as a single row of seven cells or a tidy two-column list, with exactly these text labels "WHO 1", "WHO 2", "WHO 3", "WHO 4", "WHO 5", "WHO 6", "Other".
+Final sublabel "Prediction at window end". No numeric probabilities, no claim of clinical quality assessment, no online or real-time claim.
+
+Technical fidelity is essential: 2 hands × 21 joints × 3 coordinates = 126; window input 48 × 126; exactly two temporal convolution layers; global temporal average pooling; a hidden fully connected 64-unit layer followed by a 7-output layer. Every arrow follows this implemented inference pipeline. Balance all three panels with subtle thin separators. Figure must be usable in a scientific manuscript, not a promotional infographic. No caption baked into image.
+
+CORRECTION PROMPT
+
+Edit the supplied scientific methods figure. Preserve the entire figure, all three panels, typography, colors, illustrations, all pipeline operations, all labels and arrows except for this one technical correction in the "Sliding windows" illustration in panel (b):
+The matrix has TIME on the VERTICAL axis and FEATURES on the HORIZONTAL axis. Therefore the existing dimension annotations are transposed and must be corrected. Replace the horizontal annotation above the matrix "T = 48 frames" with "D = 126 features". Replace the vertical dimension annotation on the RIGHT of the matrix "D = 126" with "T = 48" (a horizontal readable short label beside the vertical bracket). Keep the left vertical label "Time (frame)", the bottom horizontal label "Feature", and the small separate box "Input: 48 × 126". The highlighted orange strip represents 48 time rows across all 126 feature columns. No other edits. Keep landscape aspect ratio and high resolution. No extra title or caption.
+
