@@ -1,0 +1,284 @@
+Bài toán: Nhận dạng động tác rửa tay từ video, phân loại mỗi thời điểm thành 7 lớp, gồm 6 động tác rửa tay theo WHO và một lớp chuyển động khác. 
+
+
+Kết quả hiện tại 
+Seed
+Epoch được chọn
+Test Accuracy (%)
+Test Macro-F1 (%)
+2026 — tốt nhất quan sát được
+42
+69,65
+69,48
+1234
+6
+69,10
+69,08
+42
+4
+68,98
+68,90
+7
+6
+68,87
+68,54
+100
+11
+68,50
+68,19
+Trung bình ± độ lệch chuẩn
+—
+69,02 ± 0,42
+68,84 ± 0,49
+Bài báo gốc
+—
+70,30
+70,50
+
+? Thử thay đổi một số thứ linh tinh xem nhé
+?? Đầu tiên là thử thay đổi cái bộ nhận diện tay 
+
+Ta tìm được một bài ứng viên đầu tiên: WiLoR: End-to-end 3D Hand Localization and Reconstruction in-the-wild 
+Link arXiv: https://arxiv.org/pdf/2409.12259
+
+? Thế cái WiLoR là cái gì: một hệ thống phát hiện và tái dựng bàn tay 3D từ ảnh RGB, được công bố tại CVPR 2025. Nó tìm vị trí bàn tay trong ảnh, sau đó ước lượng tư thế và hình dạng bàn tay 
+WiLoR gồm hai phần chính:
+Bộ phát hiện tay: tìm các vùng chứa bàn tay.
+Bộ tái dựng 3D dùng Transformer: dự đoán tham số của MANO — mô hình biểu diễn hình dạng và tư thế bàn tay — rồi tinh chỉnh để khớp với ảnh. Từ đó có thể lấy các điểm khớp và bề mặt bàn tay (mesh).
+
+Đây là pipeline của Wilor, ?? Bài của mình chỉ cần dữ liệu khung xương thì chắc k cần thiết phải tái lập mô hình tay đâu đko
+(chatgpt trả lời: Đúng, bài của chúng ta chỉ cần tọa độ khung xương bàn tay, không cần lưu hay hiển thị bề mặt bàn tay 3D (mesh). Mình nói rõ lại phần trước:
+Không cần huấn luyện lại WiLoR: dùng trọng số có sẵn để trích xuất khớp.
+Không cần render mesh hoặc xuất tệp .obj: có thể bỏ các bước này.
+Vẫn cần MANO_RIGHT.pkl khi dùng WiLoR chính thức: WiLoR dự đoán tham số tư thế/hình dạng, rồi dùng MANO để tính ra các tọa độ khớp. MANO là tài nguyên hình học cần cho bước đó, không phải yêu cầu huấn luyện thêm một mô hình.
+Pipeline chúng ta cần sẽ là:
+Video → WiLoR pretrained + MANO → 21 khớp mỗi tay → tiền xử lý → CNN phân loại động tác.
+Vì vậy, ta có thể làm bản chạy chỉ xuất skeleton, bỏ phần dựng hình và lưu mesh để giảm công việc không cần thiết; nhưng chưa thể bỏ MANO khỏi cách suy luận hiện tại của WiLoR. )
+? Sự khác biệt giữa WiLoR và MediaPipe hands
+
+Đặc điểm
+MediaPipe Hands đang dùng
+WiLoR
+Đầu vào
+Ảnh hoặc video RGB
+Ảnh RGB; áp dụng từng khung cho video
+Đầu ra chính
+21 điểm mốc mỗi tay, nhãn trái/phải; có tọa độ ảnh và tọa độ world
+Tư thế, hình dạng, mesh và các khớp bàn tay 3D
+Cách biểu diễn tay
+Ước lượng các landmark
+Tái dựng một mô hình bàn tay MANO có cấu trúc
+Xử lý video
+Có cơ chế tracking trong chế độ VIDEO
+Kiến trúc gốc không dùng thành phần mô hình hóa thời gian
+Triển khai
+SDK thuận tiện cho ứng dụng trên thiết bị
+Pipeline nghiên cứu gồm detector và Transformer; cần đo tốc độ và VRAM trên máy mình
+
+?? Ok thế bây giờ thử xem chất lượng của 2 cái đó thế nào 
+
+
+
+
+
+Chỉ số
+MediaPipe
+WiLoR
+Khung trả về ≥1 bộ khớp
+36,9%
+89,2%
+Riêng 303 khung có nhãn động tác WHO
+30,7%
+98,0%
+Thời gian trung bình/khung
+16,6 ms — CPU
+163,9 ms — GPU
+ ? Sẽ có những lúc mô hình Wilor nhận diện được 3 bàn tay ? => Cần xử lý vấn đề này
+
+?? Xử lý trường hợp WiLoR nhận diện ra 3 bàn tay
+Bộ phát hiện của WiLoR đôi khi trả về hơn hai tay trong một khung (hai hộp trùng nhau trên cùng một bàn tay, hoặc gán nhầm trái/phải). Quy tắc lọc đã chốt:
+Giữ detection có confidence cao nhất cho mỗi nhãn Left/Right, kể cả khi khung có đúng hai detection cùng nhãn.
+Khung có 0–1 detection, hoặc đúng một Left và một Right: giữ nguyên, không sửa gì.
+Chỉ khung có hơn 2 detection mới dùng thêm lọc hình học (độ chồng hộp, khoảng cách khớp/lòng bàn tay) để bỏ bản trùng.
+Kiểm tra trên một video validation khó (601 khung): 33 khung bị lọc, loại 37 detection (713 → 676). 568 khung còn lại được xác minh giữ nguyên nhãn, thứ tự, confidence và tọa độ.
+?? Xuất dữ liệu khung xương WiLoR để đưa vào CNN
+Mỗi khung lưu 126 tọa độ 3D (21 khớp × 3 × 2 tay, cùng thứ tự khớp như MediaPipe) và cờ "tay này có được quan sát thật không".
+Tọa độ lấy từ khớp 3D của mô hình MANO (đơn vị của mô hình, không phải tọa độ ảnh, chưa hiệu chuẩn theo cảnh). Tay trái đã được lật lại đúng chiều.
+Không nội suy, không làm mượt trong cache. Việc chuẩn hóa (trừ cổ tay – norm_loc) và nội suy làm ở bước tiền xử lý giống baseline.
+Quy tắc nội suy ban đầu cho WiLoR: chỉ bù tay còn thiếu ở khung còn thấy đúng một tay; khung không thấy tay nào giữ trống.
+?? Chạy trích xuất toàn bộ trên Kaggle (GPU T4 x2)
+Trích xuất 212 video (221.923 khung) bằng WiLoR trên laptop sẽ mất khoảng 16–17 giờ (≈ 0,27 s/khung), nên chuyển sang Kaggle:
+Chia 212 video thành 4 phần cân bằng theo số khung (~55.500 khung, 53 video mỗi phần), không thay đổi cách chia train/val/test.
+Mỗi GPU T4 chạy 2 tiến trình WiLoR song song (mỗi tiến trình ~2,9 GiB VRAM) → 4 phần chạy cùng lúc trong một phiên.
+Lưu checkpoint sau từng video; nếu phiên bị ngắt thì chạy tiếp, video đã xong được kiểm tra hash và bỏ qua.
+Mô hình giữ nguyên như bản thử: weights chính thức, ngưỡng 0,3, FP32, batch 1. Tốc độ đo trên T4: 168–264 ms/khung mỗi tiến trình.
+Sự cố gặp phải: Kaggle thiếu thư viện đồ họa libGLU (pyrender cần khi import WiLoR) → notebook tự cài thêm trước khi chạy.
+?? Kết quả lần 1: CNN (cấu hình bài báo) trên khung xương WiLoR
+Giữ nguyên CNN của bài báo (norm_loc, T = 48, 2 Conv1D, 64 filters, kernel 3, average pooling, Adam 0,001, batch 256, 100 epoch), chỉ đổi nguồn khung xương. Chọn checkpoint theo macro-F1 validation, 5 seed.
+Seed
+Epoch được chọn
+Test Accuracy (%)
+Test Macro-F1 (%)
+2026
+5
+77,61
+78,15
+1234
+2
+77,59
+78,09
+7
+2
+76,67
+77,16
+100
+37
+76,59
+77,09
+42
+7
+76,45
+77,15
+Trung bình ± độ lệch chuẩn
+—
+76,98 ± 0,57
+77,53 ± 0,54
+MediaPipe tái lập (bảng đầu)
+—
+69,02 ± 0,42
+68,84 ± 0,49
+
+Nhìn qua thì WiLoR cao hơn MediaPipe ~8 điểm và cao hơn cả bài gốc (70,3 / 70,5). Validation đạt ~0,78 ngay từ epoch 1–2 rồi đi ngang, nên epoch được chọn rất sớm.
+? Nhưng so như vậy có công bằng không?
+Chưa. Mỗi pipeline được chấm trên tập cửa sổ của riêng nó, và hai tập này khác nhau nhiều:
+Tập cửa sổ test
+Số cửa sổ
+Tỉ lệ
+Có thể tạo (mọi khung cuối có nhãn)
+42.138
+100%
+MediaPipe tạo được
+41.276
+98,0%
+WiLoR tạo được
+32.394
+76,9%
+Cả hai cùng có
+32.325
+76,7%
+
+Giống thi 100 câu: MediaPipe làm 98 câu, WiLoR chỉ làm 77 câu. So tỉ lệ đúng trên số câu đã làm là không công bằng, nhất là khi những câu bị bỏ là câu khó.
+Bằng chứng phần bị bỏ khó hơn: MediaPipe đúng ~71% trên phần chung, nhưng chỉ ~61,5% trên phần WiLoR không có (seed 42).
+Trên cùng 32.325 cửa sổ chung, WiLoR vẫn hơn: 77,02 / 77,56 so với 71,11 / 71,28 (accuracy / macro-F1) → có cải thiện thật, nhưng chỉ trên 77% số cửa sổ.
+? Tại sao WiLoR lại thiếu nhiều cửa sổ như vậy?
+Một cửa sổ 48 khung chỉ hợp lệ khi cả 48 khung đều có ít nhất một tay (sau nội suy). Khác biệt đến từ quy tắc nội suy, không phải do WiLoR nhìn tay kém:
+Baseline (cách bài gốc): nội suy tuyến tính mọi khoảng trống giữa hai lần thấy tay, kể cả khung không có tay nào và khoảng trống dài.
+Quy tắc đã dùng cho WiLoR: khung không có tay nào giữ trống → cửa sổ chứa nó bị loại.
+Nếu MediaPipe cũng dùng quy tắc "chỉ bù khi còn 1 tay", nó chỉ phủ 27,1% cửa sổ test, so với 76,9% của WiLoR. Nghĩa là WiLoR thấy tay tốt hơn nhiều; 98% của MediaPipe chủ yếu đến từ nội suy.
+? Thí nghiệm kiểm chứng: chính sách nội suy × bộ nhận diện tay, chấm trên cùng một tập
+?? Thiết kế (khóa giao thức trước khi chạy)
+2 × 3 ô: {MediaPipe, WiLoR} × {nội suy baseline; chỉ bù khi còn 1 tay; nội suy khoảng trống ≤ 8 khung (0,5 s) + 2 cờ "khung nội suy" đưa vào model}. CNN giữ nguyên, 5 seed → 30 lượt train, chạy lại cả 6 ô trong cùng một phiên Kaggle.
+Tập chấm chung U: mọi khung cuối có nhãn, không phụ thuộc có thấy tay hay không: 21.034 cửa sổ validation, 42.138 cửa sổ test. Nhãn MediaPipe và WiLoR được kiểm tra trùng từng khung.
+Quy tắc chấm chính (nghiêm): cửa sổ phương pháp không tạo được → tính là sai. Phụ: dùng MediaPipe-baseline làm dự phòng; chỉ phần phủ; phần chung cả 6 ô. Luôn báo tỉ lệ phủ.
+Chọn chính sách bằng validation (macro-F1 nghiêm cao nhất), ghi lại trước khi tính bất kỳ số test nào.
+So sánh khẳng định trên test có khoảng tin cậy 95% bootstrap theo video (43 video, 10.000 lần). "Ủng hộ" khi chênh lệch dương, CI không chứa 0 và validation cùng chiều.
+?? Kết quả
+
+Hình: Macro-F1 test của 6 ô khi chấm nghiêm trên cùng 42.138 cửa sổ (trung bình ± độ lệch chuẩn 5 seed); số trong chân cột là tỉ lệ phủ.
+Bộ nhận diện
+Chính sách nội suy
+Phủ test
+Val F1 (chọn)
+Test Acc (%)
+Test F1 (%)
+MediaPipe
+Nội suy baseline ✓
+98,0%
+74,52
+66,97 ± 0,70
+67,73 ± 0,71
+MediaPipe
+Chỉ bù khi còn 1 tay
+27,1%
+41,36
+18,66 ± 1,10
+30,55 ± 2,01
+MediaPipe
+Nội suy ≤ 8 khung + cờ
+73,2%
+69,61
+52,62 ± 1,05
+62,36 ± 1,23
+WiLoR
+Nội suy baseline ✓
+99,4%
+79,75
+75,70 ± 0,98
+76,33 ± 0,97
+WiLoR
+Chỉ bù khi còn 1 tay
+76,9%
+74,14
+59,24 ± 0,32
+68,96 ± 0,45
+WiLoR
+Nội suy ≤ 8 khung + cờ
+92,6%
+78,20
+70,05 ± 0,65
+74,32 ± 0,81
+
+✓ = chính sách được chọn bằng validation cho mỗi bộ nhận diện (cả hai đều chọn nội suy baseline). Tất cả số trong bảng là quy tắc nghiêm trên cùng tập U.
+So sánh
+Δ macro-F1 test
+CI95 (theo video)
+Δ accuracy test
+Δ F1 val
+Video tốt hơn / kém hơn
+WiLoR − MediaPipe (cùng nội suy baseline, chấm nghiêm)
++8,60
+[+6,14; +11,32]
++8,74
++5,22
+37 / 6
+WiLoR có MediaPipe dự phòng − MediaPipe baseline
++8,30
+[+5,85; +11,01]
++7,59
++5,08
+36 / 7
+
+Cả hai so sánh đều đạt tiêu chí "ủng hộ". Kiểm tra tái lập: số cửa sổ khớp tuyệt đối với lần trước (41.276 và 32.394), metric lệch dưới 0,7 điểm.
+?? Nhận xét
+Lợi thế của WiLoR là thật, không phải do bỏ cửa sổ khó: dùng cùng cách nội suy, WiLoR phủ 99,4% (MediaPipe 98%) và vẫn hơn +8,6 điểm macro-F1, tốt hơn ở 37/43 video test.
+WiLoR tốt hơn cả trên cửa sổ "dễ": trên 11.051 cửa sổ mà cả 6 ô đều có, WiLoR đạt ~80% accuracy, MediaPipe ~74,6%. Không chỉ thấy tay nhiều hơn mà dữ liệu khung xương cũng giúp phân loại tốt hơn.
+Nội suy dài không làm hỏng dữ liệu: xét riêng phần mỗi ô phủ được, ba chính sách của WiLoR cho chất lượng gần như nhau (~76–77%). Hạn chế nội suy chỉ làm mất cửa sổ; thêm cờ nội suy cũng không giúp. Cách nội suy của bài gốc là lựa chọn tốt.
+Không cần ensemble để bù độ phủ nữa: thêm MediaPipe làm dự phòng chỉ tăng 76,33 → 76,38 F1.
+? Tóm tắt kết quả hiện tại
+Phương pháp
+Tập chấm
+Accuracy (%)
+Macro-F1 (%)
+Bài báo gốc (cấu hình tốt nhất)
+Chia video của tác giả
+70,30
+70,50
+MediaPipe tái lập (laptop)
+Cửa sổ của chính nó (98%)
+69,02 ± 0,42
+68,84 ± 0,49
+MediaPipe + nội suy baseline (Kaggle)
+Toàn bộ 42.138 cửa sổ, nghiêm
+66,97 ± 0,70
+67,73 ± 0,71
+WiLoR + nội suy baseline
+Toàn bộ 42.138 cửa sổ, nghiêm
+75,70 ± 0,98
+76,33 ± 0,97
+
+Câu có thể viết: "Trên cùng tập test và cùng bộ phân loại CNN, thay MediaPipe bằng WiLoR tăng macro-F1 từ 67,7% lên 76,3% (+8,6 điểm; CI95 theo video: 6,1–11,3), vượt mức 70,5% bài gốc công bố." Khi nhắc bài gốc cần ghi chú: khác cách chia video (bài gốc không công bố danh sách) và bài gốc báo cấu hình tốt nhất, còn ở đây là trung bình 5 seed.
+?? Hạn chế và việc tiếp theo
+Tập test đã được xem một lần (ở lần chạy 1) trước khi khóa giao thức; mức tăng trên test (+8,6) lớn hơn trên validation (+5,2), nên kỳ vọng thực tế có thể gần mức validation hơn.
+Chưa tách được lợi thế đến từ bộ phát hiện của WiLoR hay từ biểu diễn 3D (WiLoR dùng tọa độ 3D của mô hình, MediaPipe đang dùng tọa độ ảnh). Thí nghiệm tiếp: dùng world_landmarks 3D của chính MediaPipe.
+Mới thử một kiến trúc (CNN) trên một bộ dữ liệu. Nên kiểm tra thêm GRU của bài gốc hoặc GCN để xem lợi thế của WiLoR có giữ nguyên.
+WiLoR chậm hơn MediaPipe khoảng 10 lần mỗi khung và cần GPU; cần cân nhắc nếu muốn chạy thời gian thực.
